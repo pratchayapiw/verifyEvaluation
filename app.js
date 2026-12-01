@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.39', at: '01/12/2569 10:10' };
+const APP_VERSION = { no: 'Ver.40', at: '01/12/2569 11:18' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -678,7 +678,7 @@ async function importPP3(file, level, fallbackISO) {
   }
   let added = 0, updated = 0;
   recs.forEach(rec => {
-    const ex = S.students.find(s => (rec.cid && s.cid === rec.cid) || (rec.sid && sidKey(s.sid) === sidKey(rec.sid) && s.level === level));
+    const ex = S.students.find(s => s.level === level && ((rec.cid && s.cid === rec.cid) || (rec.sid && sidKey(s.sid) === sidKey(rec.sid))));
     const obj = { sid: rec.sid, cid: rec.cid, prefix: rec.prefix, fname: rec.fname, lname: rec.lname, level, gradDate, dob: rec.dob, gpa: rec.gpa, father: rec.father, mother: rec.mother, evals: rec.evals, source: 'ปพ.3 ' + file.name };
     if (rec.pp1Set) obj.pp1Set = rec.pp1Set; if (rec.pp1No) obj.pp1No = rec.pp1No;
     if (ex) { Object.assign(ex, obj); updated++; } else { S.students.push({ id: uid('s'), ...obj }); added++; }
@@ -702,13 +702,13 @@ function importGradCSV(text) {
     const n = iName >= 0 ? splitName(r[iName]) : { fname: '' };
     const extra = { gpa: iGpa >= 0 ? fmtGpa(r[iGpa]) || String(r[iGpa] || '').trim() : '', pp1Set: iSet >= 0 ? digits(r[iSet]) : '', pp1No: iNo >= 0 ? digits(r[iNo]) : '' };
     if (!n.fname) {
-      const key = sidKey(ids.sid || r[iSid]), ex0 = S.students.find(s => (key && sidKey(s.sid) === key) || (cid && s.cid === cid));
+      const key = sidKey(ids.sid || r[iSid]), lv0 = iLv >= 0 ? normLevel(r[iLv]) : '', ex0 = S.students.find(s => (!lv0 || s.level === lv0) && ((key && sidKey(s.sid) === key) || (cid && s.cid === cid)));
       if (ex0) { Object.entries(extra).forEach(([k, v]) => { if (v) ex0[k] = v; }); updated++; } else skipped++;
       return;
     }
     const obj = { sid: ids.sid || String(r[iSid] || '').trim(), cid, ...n, level: normLevel(r[iLv]), gradDate: parseDateAny(r[iDate] || ''), source: 'CSV' };
     Object.entries(extra).forEach(([k, v]) => { if (v) obj[k] = v; });
-    const ex = S.students.find(s => (obj.cid && s.cid === obj.cid) || (obj.sid && sidKey(s.sid) === sidKey(obj.sid) && s.level === obj.level));
+    const ex = S.students.find(s => (!obj.level || s.level === obj.level) && ((obj.cid && s.cid === obj.cid) || (obj.sid && sidKey(s.sid) === sidKey(obj.sid))));
     if (ex) { Object.assign(ex, obj); updated++; } else { S.students.push({ id: uid('s'), dob: '', father: '', mother: '', ...obj }); added++; }
   });
   save();
@@ -1268,7 +1268,7 @@ function importStudentDB(rows, levelSel, gradSel, fileName) {
       remark: cell(r, C.note), missingDocs: missCols, source: 'ฐานข้อมูลนักเรียน ' + (fileName || '')
     };
     if (!obj.pp1Set || !obj.pp1No) noPP1.push(fullName(obj));
-    let s = S.students.find(x => (obj.cid && x.cid === obj.cid) || (sidKey(x.sid) === sidKey(obj.sid) && x.level === level));
+    let s = S.students.find(x => x.level === level && ((obj.cid && x.cid === obj.cid) || sidKey(x.sid) === sidKey(obj.sid)));
     if (s) { Object.assign(s, obj); updated++; } else { s = Object.assign({ id: uid('s') }, obj); S.students.push(s); added++; }
     const debt = parseFloat(thaiDigits(cell(r, C.debt)).replace(/[^\d.]/g, '')) || 0;
     const fee = S.fees.find(f => f.studentId === s.id && f.item === DEBT_ITEM);
