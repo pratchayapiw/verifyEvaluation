@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.40', at: '01/12/2569 11:18' };
+const APP_VERSION = { no: 'Ver.41', at: '01/12/2569 16:22' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -636,9 +636,13 @@ async function fileToMatrix(file) {
 const fmtGpa = v => { const m = thaiDigits(String(v ?? '')).trim().match(/^([0-4])(?:\.(\d{1,2}))?$/); return m && +v <= 4 ? (+thaiDigits(v)).toFixed(2) : ''; };
 function parsePP3Row(r, gpaCol = -1) {
   const cells = r.map(c => thaiDigits(String(c ?? '')).trim()).filter(Boolean);
-  let name = '', cid = '', sid = '', dob = '', gpa = gpaCol >= 0 ? fmtGpa(r[gpaCol]) : '';
+  let name = '', cid = '', sid = '', dob = '', gpa = gpaCol >= 0 ? fmtGpa(r[gpaCol]) : '', pp1Set = '', pp1No = '', credits = '';
   const names = [], evals = [];
   for (const c of cells) {
+    /* ปพ.3 จาก SGS: ช่องเดียวมี 2 บรรทัด เช่น "00008↵608351" (ชุดที่/เลขที่ ปพ.1) และ "91.0/91.0↵3.45" (หน่วยกิต/เกรดเฉลี่ย) */
+    const ln = c.split(/\n/).map(x => x.trim()).filter(Boolean);
+    if (ln.length === 2 && /^\d{5}$/.test(ln[0]) && /^\d{6,7}$/.test(ln[1])) { pp1Set = ln[0]; pp1No = ln[1]; continue; }
+    if (ln.length >= 2 && /\//.test(ln[0]) && /^[0-4]\.\d{1,2}$/.test(ln[ln.length - 1])) { credits = ln[0]; if (!gpa) gpa = fmtGpa(ln[ln.length - 1]); continue; }
     if (PREFIX_RE.test(c) && /[ก-๙]/.test(c) && c.length < 80) { names.push(c.replace(/\s+/g, ' ')); continue; }
     const ids = splitIds(c);
     if (ids.cid && !cid) { cid = ids.cid; if (ids.sid && !sid) sid = ids.sid; continue; }
@@ -650,7 +654,7 @@ function parsePP3Row(r, gpaCol = -1) {
   name = names[0] || '';
   if (!name || (!sid && !cid)) return null;
   const n = splitName(name);
-  return { sid, cid, ...n, dob, gpa, father: names[1] || '', mother: names[2] || '', evals };
+  return { sid, cid, ...n, dob, gpa, pp1Set, pp1No, credits, father: names[1] || '', mother: names[2] || '', evals };
 }
 async function importPP3(file, level, fallbackISO) {
   const rows = await fileToMatrix(file);
@@ -663,15 +667,28 @@ async function importPP3(file, level, fallbackISO) {
   });
   const gradDate = approval || fallbackISO;
   const seen = new Set(), recs = [];
-  let gpaCol = -1, setCol = -1, noCol = -1;
+  let gpaCol = -1, setCol = -1, noCol = -1, parCol = -1, last = null;
   for (const r of rows) {
     const hi = r.findIndex(c => /ผลการเรียนเฉลี่ย|เกรดเฉลี่ย|เฉลี่ยสะสม|GPA|GPAX/i.test(String(c)));
     const si = r.findIndex(c => /ชุดที่/.test(String(c))), ni = r.findIndex(c => /^\s*เลขที่\s*$|ปพ\.?\s*1.*เลขที่/.test(String(c)));
-    if (si >= 0) setCol = si; if (ni >= 0) noCol = ni;
-    if (hi >= 0 || si >= 0) { if (hi >= 0) gpaCol = hi; continue; }
+    const pi = r.findIndex(c => /บิดา/.test(String(c)));
+    if (si >= 0) setCol = si; if (ni >= 0) noCol = ni; if (pi >= 0) parCol = pi;
+    if (hi >= 0 || si >= 0) { if (hi >= 0 && !/\//.test(String(r[hi]))) gpaCol = hi; continue; }
     const rec = parsePP3Row(r, gpaCol);
-    if (rec) { if (setCol >= 0) rec.pp1Set = digits(r[setCol]); if (noCol >= 0) rec.pp1No = digits(r[noCol]); }
-    if (!rec) continue;
+    if (rec && !rec.pp1Set) {
+      if (setCol >= 0 && setCol === noCol) { const ln = String(r[setCol] ?? '').split(/\n/).map(digits).filter(Boolean); if (ln.length === 2) { rec.pp1Set = ln[0]; rec.pp1No = ln[1]; } }
+      else { if (setCol >= 0) rec.pp1Set = digits(r[setCol]); if (noCol >= 0) rec.pp1No = digits(r[noCol]); }
+    }
+    /* แถวต่อจากนักเรียนแต่ละคน: ชื่อมารดา (ช่องบิดา/มารดา) และผลการประเมิน */
+    if (!rec) {
+      if (last) {
+        const mo = parCol >= 0 ? String(r[parCol] ?? '').trim() : '';
+        if (mo && PREFIX_RE.test(mo) && !last.mother) last.mother = mo.replace(/\s+/g, ' ');
+        r.forEach(c => { const t = String(c ?? '').trim(); if (/^(ดีเยี่ยม|ดี|ผ่าน|ไม่ผ่าน)$/.test(t) && last.evals.length < 3) last.evals.push(t); });
+      }
+      continue;
+    }
+    last = rec;
     const k = rec.sid || rec.cid;
     if (seen.has(k)) continue;
     seen.add(k); recs.push(rec);
@@ -680,6 +697,7 @@ async function importPP3(file, level, fallbackISO) {
   recs.forEach(rec => {
     const ex = S.students.find(s => s.level === level && ((rec.cid && s.cid === rec.cid) || (rec.sid && sidKey(s.sid) === sidKey(rec.sid))));
     const obj = { sid: rec.sid, cid: rec.cid, prefix: rec.prefix, fname: rec.fname, lname: rec.lname, level, gradDate, dob: rec.dob, gpa: rec.gpa, father: rec.father, mother: rec.mother, evals: rec.evals, source: 'ปพ.3 ' + file.name };
+    if (rec.credits) obj.credits = rec.credits;
     if (rec.pp1Set) obj.pp1Set = rec.pp1Set; if (rec.pp1No) obj.pp1No = rec.pp1No;
     if (ex) { Object.assign(ex, obj); updated++; } else { S.students.push({ id: uid('s'), ...obj }); added++; }
   });
@@ -1835,6 +1853,8 @@ function signEditor(r) {
     <label class="chk"><input type="radio" name="dt-mode" value="monthyear" data-ch="rdate" ${dateMode(r) === 'monthyear' ? 'checked' : ''} ${dis}> ใส่เฉพาะเดือนและปี</label>
     ${dateMode(r) === 'monthyear' ? `<select class="inl" aria-label="เดือน" data-ch="rdatef" data-f="dateMonth" ${dis}>${TH_M.map((m, i) => `<option value="${i + 1}" ${(r.dateMonth || new Date().getMonth() + 1) === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select><input class="inl yr" type="number" aria-label="ปี พ.ศ." data-ch="rdatef" data-f="dateYear" value="${r.dateYear || beYear()}" min="2500" max="2700" ${dis}>` : ''}</div>
   <div class="sign-row"><span class="sign-lab">เลขที่หนังสือส่ง</span>
+    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px"><button type="button" class="btn btn-outline sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไขเลขที่' : 'บันทึกเลขที่'}</button>${!r.outNo ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">ใช้เลขถัดไปจากช่วงที่จัดสรร</button>` : ''}</div>
+    <span class="muted small">กรอกเลขที่ได้จากทะเบียนหนังสือส่งของงานธุรการ แก้ไขภายหลังได้ (ส่งแล้วก็แก้ได้ ระบบบันทึกประวัติไว้)</span>
     <label class="chk"><input type="radio" name="out-year" value="0" data-ch="routyear" ${outYearOn(r) ? '' : 'checked'} ${dis}> ไม่ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')})</label>
     <label class="chk"><input type="radio" name="out-year" value="1" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label></div>
   <label class="chk"><input type="checkbox" data-ch="rgpa" ${showGpa(r) ? 'checked' : ''} ${dis}> แสดงผลการเรียนเฉลี่ยสะสม (เกรดเฉลี่ย) ในผลการตรวจสอบ</label>
@@ -3633,6 +3653,28 @@ const ACT = {
   forgotback: () => { const r = U.forgot; U.forgot = null; if (U.fpEmail) U.loginEmail = U.fpEmail; U.authErr = ''; U.authOk = ''; U.mode = r === 'agency' ? 'agency' : 'staff'; render(); },
   resetcancel: async () => { U.recovery = false; U.authErr = ''; try { await sb.auth.signOut(); } catch (e) { /* ออกจากระบบไม่สำเร็จ */ } U.mode = 'home'; render(); },
   closemodal: () => { U.stampId = null; U.letterId = null; U.panel = ''; U.mail = null; U.post = null; U.modalView = 'letter'; renderModal(); render(); },
+  outnosave: async b => {
+    const r = getReq(b.dataset.id); if (!r) return;
+    const raw = thaiDigits(($('#out-no-in') || {}).value || '').trim().replace(/\s+/g, ''), old = r.outNo;
+    if (!raw) {
+      if (r.status === 'replied') return toast('หนังสือส่งแล้ว ลบเลขที่ไม่ได้ · แก้เป็นเลขใหม่ได้', 'err');
+      if (!old) return toast('กรอกเลขที่หนังสือส่ง', 'err');
+      if (!(await confirmBox({ title: 'ลบเลขที่หนังสือส่ง?', html: `<p>ลบเลขที่ ${esc(S.settings.docPrefix + old)} ออกจากหนังสือฉบับนี้</p>`, ok: 'ลบเลขที่' }))) return;
+      Object.assign(r, { outNo: '', outSeq: 0 }); addTL(r, `ลบเลขที่หนังสือส่ง ${old}`); save(); renderModal(); render(); return;
+    }
+    const m = raw.match(/^(\d{1,6})(?:\/(\d{4}))?$/);
+    if (!m) return toast('เลขที่ไม่ถูกต้อง กรอกเป็นตัวเลข เช่น 748 หรือ 748/2569', 'err');
+    const n = +m[1], y = m[2] ? +m[2] : (r.outYear || beYear());
+    const dup = REQS().find(x => x.id !== r.id && x.outNo && outSeqOf(x) && outSeqOf(x).n === n && outSeqOf(x).y === y);
+    if (dup && !(await confirmBox({ title: 'เลขที่ซ้ำกับหนังสืออื่น', html: `<p>เลขที่ ${esc(S.settings.docPrefix)}${n} ใช้กับหนังสือเลขรับ ${esc(dup.regNo || '-')} (${esc(dup.agency)}) แล้ว</p><p>ยืนยันใช้เลขนี้ซ้ำหรือไม่</p>`, ok: 'ใช้เลขนี้' }))) return;
+    r.outSeq = n; r.outYear = y; if (m[2]) r.outYearOn = true; if (!r.outDate) r.outDate = todayISO(); setOutNo(r);
+    const st = S.settings; if (n >= (st.nextOut || 0) && n >= st.outFrom && n <= st.outTo) st.nextOut = n + 1;
+    if (old === r.outNo) return toast('เลขที่เดิม ไม่มีการเปลี่ยนแปลง');
+    addTL(r, old ? `แก้ไขเลขที่หนังสือส่ง จาก ${old} เป็น ${r.outNo}` : `กำหนดเลขที่หนังสือส่ง ที่ ${r.outNo}`, true);
+    save(); renderModal(); render();
+    if (r.status === 'replied') { snapshotPublic(r); await publishReply(r); save(); toast(`แก้เลขที่เป็น ${st.docPrefix}${r.outNo} แล้ว · ไฟล์ที่หน่วยงานดาวน์โหลดอัปเดตแล้ว (ฉบับที่ส่งทางอีเมลไปก่อนหน้ายังเป็นเลขเดิม)`); }
+    else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${st.docPrefix}${r.outNo} แล้ว`);
+  },
   issue: b => { const r = getReq(b.dataset.id); if (!issueNumber(r)) return; save(); renderModal(); toast(`ออกเลขหนังสือส่ง ${S.settings.docPrefix}${r.outNo}`); },
   sent: b => { const r = getReq(b.dataset.id); if (!markSent(r, 'other', {})) return; render(); toast('บันทึกการส่งหนังสือแล้ว'); },
   print: () => window.print(),
