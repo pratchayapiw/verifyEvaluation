@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.38', at: '25/11/2569 13:28' };
+const APP_VERSION = { no: 'Ver.39', at: '01/12/2569 10:10' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -581,6 +581,22 @@ function autoCheckReq(r, quiet) {
   refreshStatus(r); return n;
 }
 /* คำขอออนไลน์จากหน่วยงาน: ระบบรับเข้าทะเบียนให้ทันที เว้นเลขทะเบียนรับให้เจ้าหน้าที่กรอกจากงานธุรการ */
+function repairManualLinks() {
+  let n = 0;
+  REQS().forEach(r => r.status !== 'replied' && r.persons.forEach(p => {
+    const m = p.manualCheck, lv = m && normLevel(m.level || ''), s = getStu(p.matchedId);
+    if (!p.manual || !lv || p.result !== 'found' || !s || s.level === lv) return;
+    const gd = parseDateAny(m.gradText || '');
+    let t = S.students.find(x => x.level === lv && ((m.cid && x.cid === m.cid) || (m.sid && sidKey(x.sid) === sidKey(m.sid))));
+    if (!t && (m.sid || m.cid) && gd) {
+      t = { id: uid('s'), dob: '', father: '', mother: '', sid: m.sid || s.sid, cid: m.cid || s.cid, prefix: p.prefix || s.prefix, fname: p.fname || s.fname, lname: p.lname || s.lname, level: lv, gradDate: gd, gpa: fmtGpa(m.gpa) || m.gpa || '', pp1Set: m.pp1Set ? String(m.pp1Set).padStart(5, '0') : '', pp1No: m.pp1No ? String(m.pp1No).padStart(6, '0') : '', source: 'ตรวจสอบเอง' };
+      S.students.push(t);
+    }
+    p.matchedId = t ? t.id : null; n++;
+    addTL(r, `ปรับข้อมูล ${pName(p)} ให้ตรงกับผลที่ตรวจเอง (${lv})`);
+  }));
+  if (n) save();
+}
 function autoReceive() {
   const list = S.requests.filter(r => r.status === 'submitted');
   list.forEach(r => {
@@ -1557,7 +1573,8 @@ const DEFAULT_NOTE = { mismatch: 'ข้อมูลไม่ตรงกับ�
 function resultRows(r) {
   const multi = r.persons.length > 1, gpa = showGpa(r);
   return r.persons.map((p, i) => {
-    const s0 = getStu(p.matchedId), mc = p.manual && !s0 && p.manualCheck ? p.manualCheck : null;
+    const s1 = getStu(p.matchedId), mcAll = p.manual && p.manualCheck ? p.manualCheck : null;
+    const s0 = s1 && !(mcAll && mcAll.level && normLevel(mcAll.level) !== s1.level) ? s1 : null, mc = !s0 ? mcAll : null;
     const s = s0 || (mc ? { sid: mc.sid || p.sid, level: mc.level || p.level, gradDate: parseDateAny(mc.gradText || '') || p.gradDate, gpa: fmtGpa(mc.gpa) || mc.gpa || '' } : null), useS = s && p.result !== 'notfound';
     const gd = useS && s.gradDate ? s.gradDate : p.gradDate, ok = p.result === 'found';
     const note = letterNote(p);
@@ -3217,9 +3234,10 @@ function manualSave() {
   if (res === 'found') {
     /* ข้อมูลไม่บังคับ: กรอกครบ (เลขประจำตัว + ระดับชั้น + วันที่จบ) จึงเพิ่มเข้าฐานข้อมูล ถ้าไม่ครบ บันทึกผลตามที่เจ้าหน้าที่ยืนยันอย่างเดียว */
     if (!(m.sid && m.level && gd)) { manualMark(r, p, m, 'found', val('mc-note')); return; }
-    let s = S.students.find(x => (m.cid && x.cid === m.cid) || (sidKey(x.sid) === sidKey(m.sid) && x.level === m.level));
+    let s = S.students.find(x => x.level === m.level && ((m.cid && x.cid === m.cid) || sidKey(x.sid) === sidKey(m.sid)));
     const data = { sid: m.sid, cid: m.cid, prefix: p.prefix, fname: p.fname, lname: p.lname, level: m.level, gradDate: gd, gpa: fmtGpa(m.gpa) || m.gpa, pp1Set: m.pp1Set ? m.pp1Set.padStart(5, '0') : '', pp1No: m.pp1No ? m.pp1No.padStart(6, '0') : '', source: 'ตรวจสอบเองโดยเจ้าหน้าที่ (' + (m.evidence || 'หลักฐานของโรงเรียน') + ')' };
-    if (s) Object.keys(data).forEach(k => { if (data[k] && !s[k]) s[k] = data[k]; });
+    /* ระเบียนระดับเดียวกันมีอยู่แล้ว: ใช้ข้อมูลที่เจ้าหน้าที่ตรวจตามหลักฐาน (เกรดเฉลี่ย ปพ.1 วันที่จบ) */
+    if (s) Object.keys(data).forEach(k => { if (data[k] && k !== 'source' && s[k] !== data[k]) s[k] = data[k]; });
     else { s = Object.assign({ id: uid('s'), dob: '', father: '', mother: '' }, data); S.students.push(s); }
     Object.assign(p, { matchedId: s.id, result: 'found' });
   } else Object.assign(p, { result: res });
@@ -3399,7 +3417,7 @@ function render() {
   $('#modeSeg').innerHTML = topBar();
   const nav = $('#nav'), acc = curAgency();
   let items = '';
-  if (U.mode === 'staff' && U.staffAuth) { autoReceive(); const n = rcvTodo(); items = VIEWS.map(([k, t, step]) => `${NAV_SEP_BEFORE.includes(k) ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}<button type="button" class="${U.view === k || NAV_GROUP[U.view] === k ? 'on' : ''}" data-act="go" data-v="${k}" title="${step ? 'ขั้นตอนที่ ' + step : ''}">${step ? `<span class="nav-n" aria-hidden="true">${step}</span>${stripEmoji(t)}` : t}${k === 'receive' && n ? ` <span class="badge danger">${n}</span>` : ''}${k === 'outgoing' && certOn() && isRegistrar() && waitCert().length ? ` <span class="badge warn" title="รอนายทะเบียนรับรอง">${waitCert().length}</span>` : ''}</button>`).join(''); }
+  if (U.mode === 'staff' && U.staffAuth) { autoReceive(); repairManualLinks(); const n = rcvTodo(); items = VIEWS.map(([k, t, step]) => `${NAV_SEP_BEFORE.includes(k) ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}<button type="button" class="${U.view === k || NAV_GROUP[U.view] === k ? 'on' : ''}" data-act="go" data-v="${k}" title="${step ? 'ขั้นตอนที่ ' + step : ''}">${step ? `<span class="nav-n" aria-hidden="true">${step}</span>${stripEmoji(t)}` : t}${k === 'receive' && n ? ` <span class="badge danger">${n}</span>` : ''}${k === 'outgoing' && certOn() && isRegistrar() && waitCert().length ? ` <span class="badge warn" title="รอนายทะเบียนรับรอง">${waitCert().length}</span>` : ''}</button>`).join(''); }
   else if (U.mode === 'agency' && acc) { const un = agencyEvents(acc).filter(x => x.e.t > (acc.lastSeen || 0)).length; items = AVIEWS.map(([k, t]) => `<button type="button" class="${U.aView === k || (k === 'status' && U.aView === 'detail') ? 'on' : ''}" data-act="ago" data-v="${k}">${t}${k === 'home' && un ? ` <span class="badge danger">${un}</span>` : ''}</button>`).join(''); }
   nav.hidden = !items; nav.innerHTML = items;
   const nb = $('.navbar'); if (nb) nb.hidden = !items;
