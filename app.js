@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.41', at: '01/12/2569 16:22' };
+const APP_VERSION = { no: 'Ver.42', at: '01/12/2569 21:38' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -1853,8 +1853,8 @@ function signEditor(r) {
     <label class="chk"><input type="radio" name="dt-mode" value="monthyear" data-ch="rdate" ${dateMode(r) === 'monthyear' ? 'checked' : ''} ${dis}> ใส่เฉพาะเดือนและปี</label>
     ${dateMode(r) === 'monthyear' ? `<select class="inl" aria-label="เดือน" data-ch="rdatef" data-f="dateMonth" ${dis}>${TH_M.map((m, i) => `<option value="${i + 1}" ${(r.dateMonth || new Date().getMonth() + 1) === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select><input class="inl yr" type="number" aria-label="ปี พ.ศ." data-ch="rdatef" data-f="dateYear" value="${r.dateYear || beYear()}" min="2500" max="2700" ${dis}>` : ''}</div>
   <div class="sign-row"><span class="sign-lab">เลขที่หนังสือส่ง</span>
-    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px"><button type="button" class="btn btn-outline sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไขเลขที่' : 'บันทึกเลขที่'}</button>${!r.outNo ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">ใช้เลขถัดไปจากช่วงที่จัดสรร</button>` : ''}</div>
-    <span class="muted small">กรอกเลขที่ได้จากทะเบียนหนังสือส่งของงานธุรการ แก้ไขภายหลังได้ (ส่งแล้วก็แก้ได้ ระบบบันทึกประวัติไว้)</span>
+    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px" data-in="outnotype"><span class="muted">ลงวันที่</span><input type="date" class="inl" id="out-date-in" aria-label="วันที่ออกเลขหนังสือส่ง" value="${esc(r.outDate || todayISO())}" data-ch="outdatetouch"><button type="button" class="btn btn-outline sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไขเลขที่' : 'บันทึกเลขที่'}</button>${!r.outNo ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">ใช้เลขถัดไปจากช่วงที่จัดสรร</button>` : ''}</div>
+    <span class="muted small">กรอกเลขที่ได้จากทะเบียนหนังสือส่งของงานธุรการ ระบบใส่วันที่ออกเลขเป็นวันนี้ให้ (แก้ได้) และใช้เป็นวันที่ในหนังสือ · แก้ไขภายหลังได้ ระบบบันทึกประวัติไว้</span>
     <label class="chk"><input type="radio" name="out-year" value="0" data-ch="routyear" ${outYearOn(r) ? '' : 'checked'} ${dis}> ไม่ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')})</label>
     <label class="chk"><input type="radio" name="out-year" value="1" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label></div>
   <label class="chk"><input type="checkbox" data-ch="rgpa" ${showGpa(r) ? 'checked' : ''} ${dis}> แสดงผลการเรียนเฉลี่ยสะสม (เกรดเฉลี่ย) ในผลการตรวจสอบ</label>
@@ -3667,13 +3667,15 @@ const ACT = {
     const n = +m[1], y = m[2] ? +m[2] : (r.outYear || beYear());
     const dup = REQS().find(x => x.id !== r.id && x.outNo && outSeqOf(x) && outSeqOf(x).n === n && outSeqOf(x).y === y);
     if (dup && !(await confirmBox({ title: 'เลขที่ซ้ำกับหนังสืออื่น', html: `<p>เลขที่ ${esc(S.settings.docPrefix)}${n} ใช้กับหนังสือเลขรับ ${esc(dup.regNo || '-')} (${esc(dup.agency)}) แล้ว</p><p>ยืนยันใช้เลขนี้ซ้ำหรือไม่</p>`, ok: 'ใช้เลขนี้' }))) return;
-    r.outSeq = n; r.outYear = y; if (m[2]) r.outYearOn = true; if (!r.outDate) r.outDate = todayISO(); setOutNo(r);
+    const dIn = ($('#out-date-in') || {}).value || '', oldDate = r.outDate, newDate = /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : todayISO();
+    r.outSeq = n; r.outYear = y; if (m[2]) r.outYearOn = true; setOutNo(r);
+    r.outDate = newDate; if (dateMode(r) === 'custom') r.dateMode = 'today';  /* วันที่ในหนังสือ = วันที่ออกเลข */
     const st = S.settings; if (n >= (st.nextOut || 0) && n >= st.outFrom && n <= st.outTo) st.nextOut = n + 1;
-    if (old === r.outNo) return toast('เลขที่เดิม ไม่มีการเปลี่ยนแปลง');
-    addTL(r, old ? `แก้ไขเลขที่หนังสือส่ง จาก ${old} เป็น ${r.outNo}` : `กำหนดเลขที่หนังสือส่ง ที่ ${r.outNo}`, true);
+    if (old === r.outNo && oldDate === r.outDate) return toast('เลขที่และวันที่เดิม ไม่มีการเปลี่ยนแปลง');
+    addTL(r, old === r.outNo ? `แก้ไขวันที่ออกเลขหนังสือส่ง ที่ ${r.outNo} เป็น ${fmtLong(r.outDate)}` : old ? `แก้ไขเลขที่หนังสือส่ง จาก ${old} เป็น ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}` : `กำหนดเลขที่หนังสือส่ง ที่ ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}`, true);
     save(); renderModal(); render();
     if (r.status === 'replied') { snapshotPublic(r); await publishReply(r); save(); toast(`แก้เลขที่เป็น ${st.docPrefix}${r.outNo} แล้ว · ไฟล์ที่หน่วยงานดาวน์โหลดอัปเดตแล้ว (ฉบับที่ส่งทางอีเมลไปก่อนหน้ายังเป็นเลขเดิม)`); }
-    else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${st.docPrefix}${r.outNo} แล้ว`);
+    else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${st.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)} แล้ว`);
   },
   issue: b => { const r = getReq(b.dataset.id); if (!issueNumber(r)) return; save(); renderModal(); toast(`ออกเลขหนังสือส่ง ${S.settings.docPrefix}${r.outNo}`); },
   sent: b => { const r = getReq(b.dataset.id); if (!markSent(r, 'other', {})) return; render(); toast('บันทึกการส่งหนังสือแล้ว'); },
@@ -3904,6 +3906,8 @@ function syncRow(i, p) {
   const hit = $(`#dp-${i}-hit`); if (hit) hit.hidden = !p.dbId;
 }
 const IN = {
+  /* กรอกเลขหนังสือส่ง: วันที่ออกเลขขึ้นเป็นวันนี้อัตโนมัติ (ถ้ายังไม่ได้แก้วันที่เอง) */
+  outnotype: el => { const d = $('#out-date-in'); if (d && !d.dataset.touched && el.value.trim()) d.value = todayISO(); },
   chref: el => { U.chRef = el.value; },
   mail: el => { U.mail[el.dataset.f] = el.value; },
   df: el => { U[el.dataset.d || 'draft'][el.dataset.f] = el.value; if (!el.dataset.d && /^(to|agency)$/.test(el.dataset.f)) { const h = $('#rc-to-hint'); if (h) h.innerHTML = toHint(U.draft); } if (!el.dataset.d && (el.dataset.f === 'docno' || el.dataset.f === 'agency')) { const w = $('#rc-dup'); if (w) w.innerHTML = dupWarn(U.draft); } },
@@ -4112,6 +4116,7 @@ const CH = {
     else { ['mc-gpa', 'mc-pp1s', 'mc-pp1n'].forEach(id => set(id, '')); }
     const h = $('#mc-lvhint'); if (h) h.textContent = s ? `เติมข้อมูล ${s.level} จากฐานข้อมูลแล้ว: จบ ${fmtBE(s.gradDate)} · เกรดเฉลี่ย ${s.gpa || '-'} · ${pp1Text(s) || 'ยังไม่มีเลข ปพ.1'}` : `ไม่มีข้อมูล ${el.value || ''} ของผู้นี้ในฐานข้อมูล · กรอกวันที่จบ เกรดเฉลี่ย และชุด/เลขที่ ปพ.1 ตามหลักฐาน`;
   },
+  outdatetouch: el => { el.dataset.touched = '1'; },
   gdyear: el => { U.gyear = el.value; $('#gd-table').innerHTML = gradsTable(); },
   feonly: el => { U.fOnly = el.checked; $('#fe-table').innerHTML = feesTable(); },
   pp3file: el => { const f = el.files[0]; const m = f && f.name.match(/PP3-\d{4}-(\d)/i); if (m && (m[1] === '3' || m[1] === '6')) $('#gd-level').value = 'ม.' + m[1]; },
