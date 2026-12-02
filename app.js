@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.42', at: '01/12/2569 21:38' };
+const APP_VERSION = { no: 'Ver.43', at: '02/12/2569 22:49' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -1071,7 +1071,7 @@ function vReceive() {
       <label class="opt ${d.form == 1 ? 'on' : ''}"><input type="radio" name="rc-form" value="1" data-ch="dform" ${d.form == 1 ? 'checked' : ''}><b>📄 แบบที่ 1 แนบบัญชีรายชื่อจากหน่วยงาน</b><span>หน่วยงานแนบไฟล์หรือเอกสารรายชื่อมาพร้อมหนังสือ</span></label>
       <label class="opt ${d.form == 2 ? 'on' : ''}"><input type="radio" name="rc-form" value="2" data-ch="dform" ${d.form == 2 ? 'checked' : ''}><b>📄 แบบที่ 2 ระบุรายชื่อ</b><span>กรณีไม่แนบใบรายชื่อ รายชื่อระบุอยู่ในเนื้อหนังสือ</span></label>
     </div>
-    ${d.form == 1 ? `<div class="attach"><label for="rc-file" style="margin:0">ใบรายชื่อที่แนบมา (CSV / Excel / PDF / รูปภาพ)</label><input type="file" id="rc-file" data-ch="dfile" accept=".csv,.txt,.xls,.xlsx,.pdf,image/*"><p class="muted small">${d.file ? '✅ แนบแล้ว: <b>' + esc(d.file) + '</b> · ' : ''}ระบบดึงรายชื่อลงตารางด้านล่างให้อัตโนมัติ (Excel/CSV อ่านจากตาราง · PDF/รูปภาพ อ่านด้วยระบบอ่านเอกสาร) ตรวจทานก่อนบันทึก</p></div>` : ''}
+    ${d.form == 1 ? `<div class="attach row"><b>ใบรายชื่อที่แนบมา</b><label class="btn btn-outline sm file-btn">📎 ${d.file ? 'เปลี่ยนไฟล์' : 'เลือกไฟล์'}<input type="file" class="vh" id="rc-file" data-ch="dfile" accept=".csv,.txt,.xls,.xlsx,.pdf,image/*"></label><span class="muted small">${d.file ? '✅ ' + esc(d.file) + ' · ' : ''}ระบบดึงรายชื่อลงตารางด้านล่างให้ ตรวจทานก่อนบันทึก</span></div>` : ''}
     <div class="between"><h3>รายชื่อผู้ขอตรวจสอบ (${d.persons.length} ราย)</h3><button type="button" class="btn btn-outline sm" data-act="addp">+ เพิ่มรายชื่อ</button></div>
     <p class="muted small" style="margin:0 0 8px">💡 กรอกอย่างใดอย่างหนึ่ง: รหัสประจำตัว 5 หลัก, เลขบัตรประชาชน 13 หลัก หรือชื่อ-สกุล ระบบจะดึงข้อมูลที่เหลือจากฐานข้อมูลผู้สำเร็จการศึกษาให้อัตโนมัติ</p>
     ${prefixList()}<div class="tablewrap"><table class="edit"><thead><tr><th>#</th><th>เลขประจำตัวนักเรียนเดิม</th><th>เลขบัตรประชาชน</th><th>คำนำหน้า/ยศ *</th><th>ชื่อ</th><th>สกุล</th><th>วันเดือนปีที่จบ</th><th>ระดับชั้น</th><th></th></tr></thead><tbody>
@@ -1092,15 +1092,6 @@ function vReceive() {
   <div class="stack" ${tp('rtab', 'register', 'form')}>${regImportCard()}<div class="card"><h2>ทะเบียนหนังสือรับ</h2>${reqTable(REQS().sort(byRecv), 'receive')}</div></div>`;
 }
 
-function quickResults() {
-  const q = U.vq.trim();
-  if (!q) return '';
-  const qd = digits(q), qn = normName(q);
-  const hits = S.students.filter(s => stuMatch(s, q)).slice(0, 12);
-  if (!hits.length) return `<p class="muted small" style="margin:12px 0 0">ไม่พบ "${esc(q)}" ในฐานข้อมูลผู้สำเร็จการศึกษา</p>`;
-  return `<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>ระดับ</th><th>วันที่จบ</th><th>GPA</th><th>ปพ.1 ชุดที่/เลขที่</th><th>ค้างชำระ</th></tr></thead><tbody>
-  ${hits.map(s => { const o = outstanding(s.id); return `<tr><td>${esc(s.sid)}</td><td>${esc(fullName(s))}</td><td>${esc(s.level)}</td><td>${fmtBE(s.gradDate)}</td><td>${esc(s.gpa || '-')}</td><td>${s.pp1Set || s.pp1No ? `${esc(s.pp1Set || '-')} / ${esc(s.pp1No || '-')}` : '-'}</td><td>${o > 0 ? `<span class="badge danger">฿${money(o)}</span>` : '<span class="badge ok">ไม่มี</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
-}
 const NOTE_PRESETS = ['ศึกษาต่อสถาบันอื่น', 'ลาออกระหว่างปีการศึกษา', 'ย้ายสถานศึกษา', 'ยังไม่สำเร็จการศึกษา', 'ไม่มีรายชื่อในทะเบียนนักเรียน', 'ชื่อ-สกุลไม่ตรงกับหลักฐาน', 'วันที่สำเร็จการศึกษาไม่ตรงกับหลักฐาน', 'ระดับชั้นที่สำเร็จไม่ตรงกับหลักฐาน', 'จบ ม.6 ภาคเรียนที่ 1'];
 const pp1Text = s => s.pp1Set || s.pp1No ? `ปพ.1 ชุดที่ ${esc(s.pp1Set || '-')} เลขที่ ${esc(s.pp1No || '-')}` : '';
 function pp1Cell(s, lock) {
@@ -1112,7 +1103,7 @@ function vVerify() {
   const opts = REQS().sort(byRecv).map(r => `<option value="${r.id}" ${r.id === U.reqId ? 'selected' : ''}>${esc(r.regNo || 'รอเลขรับ')} · ${esc(r.agency)} (${r.persons.length} ราย · ${STATUS[r.status].t})</option>`).join('');
   const r = getReq(U.reqId);
   return `<div class="pagehead"><h1>ตรวจสอบและบันทึกผลรายบุคคล</h1><p class="muted">ขั้นตอนที่ 2 · เทียบรายชื่อในหนังสือกับฐานข้อมูลผู้สำเร็จการศึกษา แล้วยืนยันผลทีละราย</p></div>
-  <div class="card"><div><label for="vf-req">เลือกหนังสือที่จะตรวจสอบ</label><select id="vf-req" data-ch="vfreq"><option value="">— เลือกหนังสือ —</option>${opts}</select></div><div style="margin-top:12px"><label for="vf-q">ค้นหาผู้สำเร็จการศึกษาในฐานข้อมูล</label><input id="vf-q" data-in="vfq" value="${esc(U.vq)}" placeholder="รหัส / เลขบัตร / ชื่อ-สกุล / ระดับชั้น / วันที่จบ / GPA / ปพ.1 ชุดที่-เลขที่ / ค้างชำระ"></div><div id="vf-quick">${quickResults()}</div></div>
+  <div class="card vf-pick row"><label for="vf-req" style="margin:0">หนังสือ</label><select id="vf-req" data-ch="vfreq"><option value="">— หนังสือที่รอตรวจ (ดูรายการด้านล่าง) —</option>${opts}</select>${r ? '<button type="button" class="btn btn-outline sm" data-act="vfback">← กลับรายการรอตรวจ</button>' : ''}</div>
   ${r ? verifyPanel(r) : verifyPick()}`;
 }
 /* ยังไม่เลือกหนังสือ: รายการหนังสือที่ต้องตรวจ เรียงตามความเร่งด่วน */
@@ -1171,7 +1162,7 @@ function vOutgoing() {
   const waitLetter = R.filter(r => r.status === 'done' && !r.outNo).length, waitSend = R.filter(r => r.outNo && r.status !== 'replied').length, sent = R.filter(r => r.status === 'replied').length;
   return `<div class="pagehead"><h1>หนังสือส่งออกตรวจสอบวุฒิ</h1><p class="muted">ขั้นตอนที่ 3 · สร้างหนังสือแจ้งผล ออกเลขหนังสือส่ง และบันทึกการส่งถึงหน่วยงาน</p></div>
   <div class="ledger">${stat('รอสร้างหนังสือตอบ', waitLetter, 'ฉบับ', 'var(--yellow)')}${stat('ออกเลขแล้ว รอส่ง', waitSend, 'ฉบับ', 'var(--blue)')}${stat('ส่งแล้ว', sent, 'ฉบับ', 'var(--green)')}</div>
-  <p class="notice ${outLeft() <= 5 ? 'warn' : 'info'}" style="margin:0">เลขหนังสือส่งที่ได้รับจัดสรร ${S.settings.docPrefix}${S.settings.outFrom}–${S.settings.outTo} · เลขถัดไป ${Math.max(S.settings.nextOut, S.settings.outFrom)} · เหลือ ${outLeft()} เลข <button type="button" class="btn btn-outline sm" data-act="go" data-v="settings">กำหนดช่วงเลข</button></p>
+  <p class="notice ${outLeft() <= 5 ? 'warn' : 'info'}" style="margin:0">เลขที่หนังสือส่ง: กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการในหนังสือแต่ละฉบับ (วันที่ออกเลขขึ้นให้อัตโนมัติ) · ช่วงที่จัดสรร ${S.settings.docPrefix}${S.settings.outFrom}–${S.settings.outTo} เลขถัดไป ${Math.max(S.settings.nextOut, S.settings.outFrom)} เหลือ ${outLeft()} เลข <button type="button" class="linkbtn" data-act="gosettings" data-v="letter">ตั้งค่าช่วงเลข</button></p>
   <div class="card"><h2>ทะเบียนหนังสือส่ง</h2><div class="tablewrap"><table><thead><tr><th>เลขรับ</th><th>หน่วยงาน</th><th>สรุปผล</th><th>เลขหนังสือส่ง</th><th>วันที่ส่ง</th><th>สถานะ</th><th></th></tr></thead><tbody>
   ${R.map(r => { const pend = !r.persons.length || r.persons.some(unconf); return `<tr><td><b>${regLbl(r)}</b></td><td>${esc(r.agency)}<div class="sub">อ้างถึง ${esc(r.docNo)}</div></td><td>${resultSummary(r)}</td><td>${r.outNo ? esc(S.settings.docPrefix + r.outNo) : '<span class="muted">—</span>'}</td><td>${r.sentDate ? fmtBE(r.sentDate) : '<span class="muted">—</span>'}</td><td>${statusBadge(r)}${certChip(r)}</td>
   <td class="tdact">${pend || (r.status !== 'replied' && incompleteOf(r).length) ? `<button type="button" class="btn btn-outline sm" data-act="openverify" data-id="${r.id}">${pend ? 'ตรวจให้ครบก่อน' : 'ข้อมูลยังไม่ครบ'}</button>` : `<button type="button" class="btn btn-outline sm" data-act="letter" data-id="${r.id}">📝 ${r.outNo ? 'ดูหนังสือ' : 'สร้างหนังสือ'}</button>`}${r.outNo && r.status !== 'replied' ? ` <button type="button" class="btn btn-green sm" data-act="sent" data-id="${r.id}">บันทึกส่งแล้ว</button>` : ''}</td></tr>`; }).join('')}
@@ -1718,8 +1709,7 @@ function enclEditor(r) {
     <label class="chk"><input type="radio" name="list-src" data-ch="enclist" data-v="agency" ${listMode(r) === 'agency' ? 'checked' : ''} ${lock ? 'disabled' : ''}> ${ENCL_TITLE} (หน่วยงานแนบมา)</label>
     <label class="chk"><input type="radio" name="list-src" data-ch="enclist" data-v="system" ${listMode(r) === 'system' ? 'checked' : ''} ${lock ? 'disabled' : ''}> ${ENCL_TITLE} (จากระบบของโรงเรียน)</label>
     <label class="chk"><input type="radio" name="list-src" data-ch="enclist" data-v="none" ${!listMode(r) ? 'checked' : ''} ${lock ? 'disabled' : ''}> ไม่แนบบัญชีรายชื่อ</label></div>
-  ${r.form != 1 ? `<p class="notice ${r.enclAuto ? 'info' : 'warn'} small" style="margin:0 0 6px">แบบที่ 2 (หน่วยงานไม่ได้แนบรายชื่อมา): ไม่เกิน ${BODY_MAX} ราย แสดงตารางผลในหนังสือนำหน้าเดียว · เกิน ${BODY_MAX} ราย แนบบัญชีรายชื่อจากระบบของโรงเรียน${r.enclAuto ? ` — ระบบเลือกให้อัตโนมัติ (${r.persons.length} ราย)` : ' — เลือกเองแล้ว'}${!r.enclAuto && !lock ? ' <button type="button" class="linkbtn" data-act="enclauto">กลับไปเลือกอัตโนมัติ</button>' : ''}</p>` : ''}
-  <p class="muted small" style="margin:0">${listMode(r) === 'agency' ? 'แนบบัญชีรายชื่อที่หน่วยงานส่งมา สรุปผลเป็นข้อ ๑–๓ ในเนื้อหนังสือ (ไม่แสดงตารางผลรายบุคคลในหนังสือ)' : listMode(r) === 'system' ? 'ระบบสร้างหน้าบัญชีรายชื่อพร้อมผลการตรวจสอบแนบท้ายหนังสือ และสรุปผลเป็นข้อ ๑–๓ ในเนื้อหนังสือ' : 'ผลการตรวจสอบรายบุคคลแสดงเป็นตารางในเนื้อหนังสือ'}</p>
+  <p class="muted small" style="margin:0">${listMode(r) === 'agency' ? 'แนบบัญชีที่หน่วยงานส่งมา และสรุปผลเป็นข้อ ๑–๓ ในหนังสือ' : listMode(r) === 'system' ? 'ระบบสร้างบัญชีรายชื่อพร้อมผลแนบท้าย และสรุปผลเป็นข้อ ๑–๓ ในหนังสือ' : 'แสดงผลรายบุคคลเป็นตารางในหนังสือ'}${r.form != 1 ? ` · ${r.enclAuto ? `ระบบเลือกให้ตามจำนวน (ไม่เกิน ${BODY_MAX} ราย = ตารางในหนังสือ · เกินนั้น = แนบบัญชีจากระบบ)` : 'เลือกเองแล้ว'}${!r.enclAuto && !lock ? ' <button type="button" class="linkbtn" data-act="enclauto">ให้ระบบเลือก</button>' : ''}` : ''}</p>
   <datalist id="encl-presets">${ENCL_PRESETS.map(o => `<option value="${esc(o)}"></option>`).join('')}</datalist>
   ${enclList(r).length ? enclList(r).map((e, i) => `<div class="encl-row"><span class="muted">${i + 1}.</span>
     <input id="en-${i}-name" aria-label="ชื่อรายการ ${i + 1}" list="encl-presets" data-ch="enc" data-i="${i}" data-f="name" value="${esc(e.name)}" placeholder="เลือกหรือพิมพ์ชื่อเอกสาร" ${lock ? 'disabled' : ''}>
@@ -1727,7 +1717,7 @@ function enclEditor(r) {
     <select id="en-${i}-unit" aria-label="หน่วย ${i + 1}" data-ch="enc" data-i="${i}" data-f="unit" ${lock ? 'disabled' : ''}>${ENCL_UNITS.map(u => `<option ${e.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
     ${lock ? '' : `<button type="button" class="icon-btn" data-act="encdel" data-i="${i}" aria-label="ลบรายการ ${i + 1}">✕</button>`}</div>`).join('') : (enclShown(r).length ? '' : '<p class="muted small" style="margin:6px 0 0">ไม่มีสิ่งที่ส่งมาด้วย (หนังสือจะไม่แสดงบรรทัดนี้)</p>')}
   ${enclShown(r).filter(e => e.auto).map(e => `<div class="encl-row auto"><span class="muted">+</span><span>${esc(e.name)}</span><span class="muted small">จำนวน ${e.qty} ${e.unit}</span><span class="badge info">เพิ่มอัตโนมัติ</span></div>`).join('')}
-  <p class="muted small" style="margin:8px 0 0" hidden>ถ้ามี "${ENCL_TITLE}" ระบบจะแนบหน้าบัญชีรายชื่อท้ายหนังสือ และสรุปผลเป็นข้อ ๑–๓ ในเนื้อหนังสือ ถ้าไม่มีจะแสดงตารางผลในเนื้อหนังสือแทน</p></div>`;
+</div>`;
 }
 /* ---------- ผู้ลงนามและลายเซ็น ---------- */
 const SIGN_ROLES = {
@@ -1840,23 +1830,17 @@ function signEditor(r) {
   const missing = sel.filter(k => { const s = who(k); return !s.name || (sg.img !== false && !s.sig); }).map(k => SIGN_ROLES[k].label + (who(k).name ? ' (ยังไม่มีภาพลายเซ็น)' : ' (ยังไม่ได้กรอกชื่อ)'));
   const dis = lock ? 'disabled' : '';
   return `<div class="card encl-editor sign-editor"><div class="between wrap"><h3>✍️ ผู้ลงนามและรายละเอียดในหนังสือ</h3>${lock ? '<span class="muted small">ส่งหนังสือแล้ว แก้ไขไม่ได้</span>' : ''}</div>
+  <div class="sign-row out-box"><span class="sign-lab">เลขที่และวันที่หนังสือส่ง</span>
+    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px" data-in="outnotype"><span class="muted">ลงวันที่</span><input type="date" class="inl" id="out-date-in" aria-label="วันที่ออกเลขหนังสือส่ง" value="${esc(r.outDate || todayISO())}" data-ch="outdatetouch"><button type="button" class="btn ${r.outNo ? 'btn-outline' : 'btn-primary'} sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไข' : 'บันทึก'}</button>${!r.outNo && outLeft() ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">หรือใช้เลขถัดไป ${esc(S.settings.docPrefix)}${Math.max(S.settings.nextOut, S.settings.outFrom)}</button>` : ''}</div>
+    <span class="muted small">${r.outNo ? `ออกเลขแล้ว ที่ ${esc(S.settings.docPrefix + r.outNo)} ลงวันที่ ${fmtLong(r.outDate)} · แก้เลขที่หรือวันที่แล้วกด "แก้ไข" ระบบบันทึกประวัติไว้` : 'กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการ วันที่ขึ้นเป็นวันนี้ให้ (แก้ได้) และใช้เป็นวันที่ในหนังสือ'}</span>
+    <label class="chk"><input type="checkbox" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. ท้ายเลข (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : Math.max(S.settings.nextOut || 0, S.settings.outFrom || 0) || '121')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label>
+    <label class="chk"><input type="checkbox" data-ch="rdatemy" ${dateMode(r) === 'monthyear' ? 'checked' : ''} ${dis}> เว้นวันที่ ใส่เฉพาะเดือนและปี (${esc(letterMonthYear(r))}) สำหรับเขียนวันที่ด้วยปากกา</label></div>
   <div class="sign-row"><span class="sign-lab">ลงนามหนังสือ (คนเดียว)</span>
     ${Object.entries(MAIN_MODES).map(([k, m]) => `<label class="chk"><input type="radio" name="sg-main" value="${k}" data-ch="rsign" data-f="main" ${mainMode(sg) === k ? 'checked' : ''} ${dis}> ${m.label}</label>`).join('')}</div>
   ${mainMode(sg) !== 'director' ? `<div class="grid g2 deputy-box"><div><label for="sg-dname">ชื่อผู้ลงนามแทน</label><input id="sg-dname" data-ch="rsignf" data-f="dName" value="${esc(sg.dName || '')}" placeholder="${esc(signers().deputy.name || 'นาย/นาง/นางสาว ...')}" ${dis}></div><div><label for="sg-dpos">ตำแหน่ง</label><input id="sg-dpos" data-ch="rsignf" data-f="dPos" value="${esc(sg.dPos || '')}" placeholder="${esc(deputyOf({}).position)}" ${dis}></div>
     <p class="muted small span2" style="margin:0">${MAIN_MODES[mainMode(sg)].hint} · ในหนังสือจะเป็น: (ชื่อ) / ${esc(deputyOf(sg).position)} / ${esc(MAIN_MODES[mainMode(sg)].line + S.settings.school)} · เว้นว่างเพื่อใช้ชื่อที่ตั้งไว้ในหน้าตั้งค่า</p></div>` : ''}
   <div class="sign-row"><span class="sign-lab">ลงนามร่วม (ในบัญชีรายชื่อแนบท้ายเท่านั้น)${hasEncl ? '' : ' · ไม่มีบัญชีรายชื่อจากระบบแนบท้าย จึงไม่แสดง'}</span>
     ${CO_ROLES.map(k => `<label class="chk"><input type="checkbox" value="${k}" data-ch="rsign" data-f="co" ${sg.co.includes(k) ? 'checked' : ''} ${lock ? 'disabled' : ''}> ${SIGN_ROLES[k].label}${k === 'director' ? ' (ไม่บังคับ)' : k === 'registrar' ? ' (ผู้รับรอง)' : k !== 'director' ? ' (ผู้ตรวจสอบ)' : ''}</label>`).join('')}</div>
-  <div class="sign-row"><span class="sign-lab">ลงวันที่ในหนังสือ</span>
-    <label class="chk"><input type="radio" name="dt-mode" value="today" data-ch="rdate" ${dateMode(r) === 'today' ? 'checked' : ''} ${dis}> วันที่ออกหนังสือจริง (${fmtLong(r.outDate || todayISO())})</label>
-    <label class="chk"><input type="radio" name="dt-mode" value="custom" data-ch="rdate" ${dateMode(r) === 'custom' ? 'checked' : ''} ${dis}> กำหนดเอง</label>
-    ${dateMode(r) === 'custom' ? `<input type="date" class="inl" aria-label="วันที่ในหนังสือ" data-ch="rdatef" data-f="dateCustom" value="${esc(r.dateCustom || r.outDate || todayISO())}" ${dis}>` : ''}
-    <label class="chk"><input type="radio" name="dt-mode" value="monthyear" data-ch="rdate" ${dateMode(r) === 'monthyear' ? 'checked' : ''} ${dis}> ใส่เฉพาะเดือนและปี</label>
-    ${dateMode(r) === 'monthyear' ? `<select class="inl" aria-label="เดือน" data-ch="rdatef" data-f="dateMonth" ${dis}>${TH_M.map((m, i) => `<option value="${i + 1}" ${(r.dateMonth || new Date().getMonth() + 1) === i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select><input class="inl yr" type="number" aria-label="ปี พ.ศ." data-ch="rdatef" data-f="dateYear" value="${r.dateYear || beYear()}" min="2500" max="2700" ${dis}>` : ''}</div>
-  <div class="sign-row"><span class="sign-lab">เลขที่หนังสือส่ง</span>
-    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px" data-in="outnotype"><span class="muted">ลงวันที่</span><input type="date" class="inl" id="out-date-in" aria-label="วันที่ออกเลขหนังสือส่ง" value="${esc(r.outDate || todayISO())}" data-ch="outdatetouch"><button type="button" class="btn btn-outline sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไขเลขที่' : 'บันทึกเลขที่'}</button>${!r.outNo ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">ใช้เลขถัดไปจากช่วงที่จัดสรร</button>` : ''}</div>
-    <span class="muted small">กรอกเลขที่ได้จากทะเบียนหนังสือส่งของงานธุรการ ระบบใส่วันที่ออกเลขเป็นวันนี้ให้ (แก้ได้) และใช้เป็นวันที่ในหนังสือ · แก้ไขภายหลังได้ ระบบบันทึกประวัติไว้</span>
-    <label class="chk"><input type="radio" name="out-year" value="0" data-ch="routyear" ${outYearOn(r) ? '' : 'checked'} ${dis}> ไม่ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')})</label>
-    <label class="chk"><input type="radio" name="out-year" value="1" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : '121')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label></div>
   <label class="chk"><input type="checkbox" data-ch="rgpa" ${showGpa(r) ? 'checked' : ''} ${dis}> แสดงผลการเรียนเฉลี่ยสะสม (เกรดเฉลี่ย) ในผลการตรวจสอบ</label>
   <label class="chk"><input type="checkbox" data-ch="rseal" ${sealOn(r) ? 'checked' : ''} ${dis || (S.settings.sealOff ? 'disabled' : '')}> ประทับตราโรงเรียนบนชื่อนายทะเบียน (ในบัญชีรายชื่อจากระบบ)</label>
   ${missing.length ? `<p class="muted small" style="margin:0">⚠️ ${missing.map(esc).join(' · ')} — เพิ่มได้ที่ ⚙️ ตั้งค่า › ผู้ลงนามและลายเซ็น</p>` : ''}</div>`;
@@ -2004,13 +1988,14 @@ function renderModal() {
   const sumSend = lock ? `ส่งแล้วเมื่อ ${fmtLong(r.sentDate)}${r.delivery ? ' · ' + (r.delivery.method === 'email' ? 'E-mail' : r.delivery.method === 'post' ? 'ไปรษณีย์' : r.delivery.method === 'channel' ? esc(r.delivery.ch) : 'วิธีอื่น') : ''}` : 'ยังไม่ส่ง';
   const sendBody = `<div class="row">
     <button type="button" class="btn ${U.panel === 'email' ? 'btn-primary' : 'btn-outline'} sm" data-act="panel" data-p="email">📧 ส่งทาง E-mail</button>
-    <button type="button" class="btn ${U.panel === 'post' ? 'btn-primary' : 'btn-outline'} sm" data-act="panel" data-p="post">📮 ส่งทางไปรษณีย์ / ซอง</button>
+    <button type="button" class="btn ${U.panel === 'post' ? 'btn-primary' : 'btn-outline'} sm" data-act="panel" data-p="post">📮 ส่งทางไปรษณีย์ / ซอง</button></div>
+    <div class="row send-more"><span class="muted small">ช่องทางอื่น:</span>
     ${channels().filter(c => c.on !== false && c.name).map(c => `<button type="button" class="btn ${U.panel === 'ch:' + c.id ? 'btn-primary' : 'btn-outline'} sm" data-act="panel" data-p="ch:${esc(c.id)}">${esc(c.icon || '📨')} ${esc(c.name)}</button>`).join('')}
     ${lock ? '' : `<button type="button" class="btn btn-outline sm" data-act="sent" data-id="${r.id}">บันทึกว่าส่งแล้ว (วิธีอื่น)</button>`}
-    <button type="button" class="btn btn-outline sm" data-act="copyletter">คัดลอกข้อความหนังสือ</button></div>
+    <button type="button" class="linkbtn small" data-act="copyletter">คัดลอกข้อความหนังสือ</button></div>
     ${lock ? `${deliveryLine(r)}<div class="row" style="margin-top:8px"><button type="button" class="btn btn-outline sm" data-act="recall" title="ดึงหนังสือตอบกลับมาแก้ไขแล้วส่งใหม่ (ใช้เลขที่หนังสือเดิม)">↩️ ดึงหนังสือกลับมาแก้ไข</button></div>` : readyBox(r)}${sendPanel(r)}`;
   m.innerHTML = `<div class="modal-bar"><div><b>หนังสือแจ้งผลการตรวจสอบวุฒิ</b> <span class="muted small">· เลขรับ ${regLbl(r)} · ${esc(r.agency)} · ${statusBadge(r)}</span></div>
-  <div class="row">${!r.outNo ? `<button type="button" class="btn btn-yellow sm" data-act="issue" data-id="${r.id}">ออกเลขหนังสือส่ง</button>` : ''}<button type="button" class="btn btn-primary sm" data-act="pdf">💾 ดาวน์โหลด PDF</button>${canPrint ? `<button type="button" class="btn btn-outline sm" data-act="print">🖨️ พิมพ์</button>` : ''}<button type="button" class="btn btn-dark sm" data-act="closemodal">ปิด</button></div></div>
+  <div class="row"><button type="button" class="btn btn-primary sm" data-act="pdf">💾 ดาวน์โหลด PDF</button>${canPrint ? `<button type="button" class="btn btn-outline sm" data-act="print">🖨️ พิมพ์</button>` : ''}<button type="button" class="btn btn-dark sm" data-act="closemodal">ปิด</button></div></div>
   ${modeBar(r)}
   ${apprBar(r)}
   <div class="lw">
@@ -2036,11 +2021,13 @@ function renderModal() {
 /* โหมดวันที่: today = วันที่ออกหนังสือจริง (ค่าเริ่มต้น), custom = กำหนดเอง, monthyear = ใส่เฉพาะเดือนและปี (เว้นวันไว้เขียนเอง) */
 const dateMode = r => r.dateMode || 'today';
 function letterDateISO(r) { return dateMode(r) === 'custom' && r.dateCustom ? r.dateCustom : (r.outDate || todayISO()); }
+/* เดือน/ปี ของหนังสือ: ตามวันที่ออกเลข (ระเบียนเก่าที่เคยเลือกเดือน/ปีไว้เองยังคงใช้ค่าเดิม) */
+function letterMonthYear(r) {
+  const [y, m] = letterDateISO(r).split('-');
+  return `${TH_M[(r.dateMonth || +m) - 1]} ${r.dateYear || +y + 543}`;
+}
 function letterDateText(r) {
-  if (dateMode(r) === 'monthyear') {
-    const m = r.dateMonth || (new Date().getMonth() + 1), y = r.dateYear || beYear();
-    return `      ${TH_M[m - 1]} ${y}`;
-  }
+  if (dateMode(r) === 'monthyear') return `      ${letterMonthYear(r)}`;
   return fmtLong(letterDateISO(r));
 }
 /* เลขที่หนังสือส่ง: ค่าเริ่มต้นไม่ใส่ปี พ.ศ. (ที่ ศธ 04314.09/121) เลือกใส่ปีได้ (ที่ ศธ 04314.09/121/2569) */
@@ -2233,10 +2220,9 @@ function applyScan(x, names, d = U.draft, personsOnly) {
 }
 function scanCard(kind) {
   const s = U.scan || {};
-  return `<div class="card scan-card"><div class="between wrap"><div><h2 style="margin:0">📷 ${kind === 'agency' ? 'อ่านข้อมูลจากไฟล์หนังสือของหน่วยงาน' : 'เพิ่มไฟล์หนังสือรับ เพื่อดึงข้อมูลและกรอกอัตโนมัติ'}</h2><p class="muted small" style="margin:4px 0 0">เลือกไฟล์สแกนหรือรูปถ่ายหนังสือ (PDF, JPG, PNG) ระบบจะอ่านแล้วกรอกฟอร์มด้านล่างให้ ตรวจทานก่อนกดบันทึกทุกครั้ง</p></div></div>
+  return `<div class="card scan-card"><div class="between wrap"><div><h2 style="margin:0">📷 ${kind === 'agency' ? 'อ่านข้อมูลจากไฟล์หนังสือของหน่วยงาน' : 'เพิ่มไฟล์หนังสือรับ เพื่อดึงข้อมูลและกรอกอัตโนมัติ'}</h2><p class="muted small" style="margin:4px 0 0">${kind === 'agency' ? 'เลือกไฟล์สแกนหรือรูปถ่ายหนังสือ (PDF, JPG, PNG) ระบบจะอ่านแล้วกรอกฟอร์มด้านล่างให้' : 'หนังสือ (PDF / รูปถ่าย / สแกน) และใบรายชื่อ (Excel / CSV) เลือกพร้อมกันได้หลายไฟล์ ระบบอ่านแล้วกรอกฟอร์มด้านล่างให้'} · ตรวจทานก่อนกดบันทึกทุกครั้ง</p></div></div>
   <div class="scan-row"><input type="file" id="sc-file" accept="${kind === 'agency' ? '.pdf,image/*' : '.pdf,image/*,.csv,.txt,.xls,.xlsx'}" multiple aria-label="ไฟล์หนังสือรับ" data-ch="scanpick" ${s.busy ? 'disabled' : ''}>
   ${s.busy ? `<button type="button" class="btn btn-outline" data-act="scanstop">หยุด</button>` : `<button type="button" class="btn btn-blue" data-act="scan">🔎 อ่านอีกครั้ง</button>`}</div>
-  ${kind === 'agency' ? '' : '<p class="muted small" style="margin:0">หนังสือ (PDF / รูปถ่าย / สแกน) → อ่านเลขที่หนังสือ หน่วยงาน ที่อยู่ และรายชื่อ · ใบรายชื่อ (Excel / CSV) → ดึงรายชื่อลงตาราง · เลือกได้หลายไฟล์พร้อมกัน ระบบเริ่มอ่านทันทีที่เลือกไฟล์</p>'}
   ${s.msg ? `<p class="notice ${s.kind || 'info'}" style="margin:0">${s.msg}</p>` : ''}
   ${s.thumbs && s.thumbs.length ? `<div class="scan-thumbs">${s.thumbs.map(u => `<img src="${u}" alt="หน้าที่สแกน">`).join('')}</div>` : ''}</div>`;
 }
@@ -3093,7 +3079,7 @@ function signedCard(r) {
   const s = r.signed, on = useSigned(r);
   return `<div class="card encl-editor signed-card"><div class="between wrap"><h3>✍️ หนังสือตัวจริง (ฉบับลงนามแล้ว)</h3>${hasSigned(r) ? `<span class="badge ok">แนบแล้ว ${s.pages} หน้า</span>` : '<span class="badge neutral">ยังไม่ได้แนบ</span>'}</div>
   <p class="muted small" style="margin:0">พิมพ์หนังสือ ลงนาม ประทับตรา แล้วสแกนหรือถ่ายรูปกลับมาแนบ ระบบจะใช้ไฟล์นี้แนบอีเมล เก็บเป็นหลักฐานการส่งทางไปรษณีย์ และเป็นไฟล์ที่หน่วยงานดาวน์โหลดในระบบออนไลน์</p>
-  ${!r.outNo ? `<p class="notice warn" style="margin:0">⚠️ ยังไม่ได้ออกเลขหนังสือส่ง กด "ออกเลขหนังสือส่ง" ก่อนพิมพ์ เพื่อให้เลขในหนังสือตัวจริงตรงกับระบบ</p>` : ''}
+  ${!r.outNo ? `<p class="notice warn" style="margin:0">⚠️ ยังไม่ได้ใส่เลขที่หนังสือส่ง กรอกที่หัวข้อ 1 "เลขที่และวันที่หนังสือส่ง" ก่อนพิมพ์ เพื่อให้เลขในหนังสือตัวจริงตรงกับระบบ</p>` : ''}
   ${hasSigned(r) ? `<div class="signed-row"><div>${ic('file')} <b>${esc(s.name)}</b><div class="sub">${s.pages} หน้า · ${Math.max(1, Math.round((s.size || 0) / 1024))} KB · แนบเมื่อ ${fmtDT(s.at)}</div></div>
     <div class="row"><button type="button" class="btn btn-outline sm" data-act="signedview">💾 ดาวน์โหลด</button><label class="btn btn-outline sm file-btn">📁 เปลี่ยนไฟล์<input type="file" class="vh" accept=".pdf,image/*" multiple data-ch="signedup"></label><button type="button" class="icon-btn" data-act="signeddel" aria-label="ลบไฟล์หนังสือตัวจริง">✕</button></div></div>
     <div class="sign-row"><span class="sign-lab">ไฟล์ที่ใช้ส่ง</span>
@@ -3481,6 +3467,8 @@ const ACT = {
   go: b => { if (b.closest('#gs-res')) closeSearch(); go(b.dataset.v); },
   manualopen: b => { U.manual = { r: b.dataset.r, i: +b.dataset.i }; render(); setTimeout(() => $('.manual-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
   manualclose: () => { U.manual = null; render(); },
+  gosettings: b => { U.stab = b.dataset.v; go('settings'); },
+  vfback: () => { U.reqId = null; U.manual = null; render(); window.scrollTo(0, 0); },
   manualsave: () => manualSave(),
   manualquick: b => manualQuick(b),
   apcheck: () => apprCheck(getReq(U.letterId)),
@@ -3669,7 +3657,7 @@ const ACT = {
     if (dup && !(await confirmBox({ title: 'เลขที่ซ้ำกับหนังสืออื่น', html: `<p>เลขที่ ${esc(S.settings.docPrefix)}${n} ใช้กับหนังสือเลขรับ ${esc(dup.regNo || '-')} (${esc(dup.agency)}) แล้ว</p><p>ยืนยันใช้เลขนี้ซ้ำหรือไม่</p>`, ok: 'ใช้เลขนี้' }))) return;
     const dIn = ($('#out-date-in') || {}).value || '', oldDate = r.outDate, newDate = /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : todayISO();
     r.outSeq = n; r.outYear = y; if (m[2]) r.outYearOn = true; setOutNo(r);
-    r.outDate = newDate; if (dateMode(r) === 'custom') r.dateMode = 'today';  /* วันที่ในหนังสือ = วันที่ออกเลข */
+    r.outDate = newDate; if (dateMode(r) === 'custom') r.dateMode = 'today'; delete r.dateMonth; delete r.dateYear;  /* วันที่ในหนังสือ = วันที่ออกเลข */
     const st = S.settings; if (n >= (st.nextOut || 0) && n >= st.outFrom && n <= st.outTo) st.nextOut = n + 1;
     if (old === r.outNo && oldDate === r.outDate) return toast('เลขที่และวันที่เดิม ไม่มีการเปลี่ยนแปลง');
     addTL(r, old === r.outNo ? `แก้ไขวันที่ออกเลขหนังสือส่ง ที่ ${r.outNo} เป็น ${fmtLong(r.outDate)}` : old ? `แก้ไขเลขที่หนังสือส่ง จาก ${old} เป็น ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}` : `กำหนดเลขที่หนังสือส่ง ที่ ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}`, true);
@@ -3677,7 +3665,7 @@ const ACT = {
     if (r.status === 'replied') { snapshotPublic(r); await publishReply(r); save(); toast(`แก้เลขที่เป็น ${st.docPrefix}${r.outNo} แล้ว · ไฟล์ที่หน่วยงานดาวน์โหลดอัปเดตแล้ว (ฉบับที่ส่งทางอีเมลไปก่อนหน้ายังเป็นเลขเดิม)`); }
     else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${st.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)} แล้ว`);
   },
-  issue: b => { const r = getReq(b.dataset.id); if (!issueNumber(r)) return; save(); renderModal(); toast(`ออกเลขหนังสือส่ง ${S.settings.docPrefix}${r.outNo}`); },
+  issue: b => { const r = getReq(b.dataset.id), d = ($('#out-date-in') || {}).value || ''; if (!issueNumber(r)) return; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) r.outDate = d; if (dateMode(r) === 'custom') r.dateMode = 'today'; save(); renderModal(); render(); toast(`ออกเลขหนังสือส่ง ${S.settings.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}`); },
   sent: b => { const r = getReq(b.dataset.id); if (!markSent(r, 'other', {})) return; render(); toast('บันทึกการส่งหนังสือแล้ว'); },
   print: () => window.print(),
   padopen: b => { U.padRole = b.dataset.k; U.padDirty = false; render(); },
@@ -3918,7 +3906,6 @@ const IN = {
     if (el.dataset.f === 'sid' && digits(el.value).length >= 5) fillFromDB(+el.dataset.i, true, 'sid');
     if (el.dataset.f === 'cid' && digits(el.value).length === 13) fillFromDB(+el.dataset.i, false, 'cid');
   },
-  vfq: el => { U.vq = el.value; $('#vf-quick').innerHTML = quickResults(); },
   trq: el => { U.tq = el.value; $('#tr-list').innerHTML = trackList(); },
   gdq: el => { U.gq = el.value; $('#gd-table').innerHTML = gradsTable(); },
   feq: el => { U.fq = el.value; $('#fe-table').innerHTML = feesTable(); }
@@ -4016,9 +4003,8 @@ const CH = {
       S.settings.sealImg = c.toDataURL('image/png'); save(); render(); toast('เปลี่ยนภาพตราประทับแล้ว (ทำพื้นหลังโปร่งใสให้อัตโนมัติ)');
     } catch (e) { toast('เปลี่ยนภาพไม่สำเร็จ: ' + e.message, 'err'); }
   },
-  rdate: el => { const r = getReq(U.letterId); r.dateMode = el.value; if (el.value === 'custom' && !r.dateCustom) r.dateCustom = r.outDate || todayISO(); save(); renderModal(); },
-  rdatef: el => { const r = getReq(U.letterId), f = el.dataset.f; r[f] = f === 'dateCustom' ? el.value : (parseInt(el.value, 10) || undefined); save(); if ($('#letterDoc')) setDoc(r); },
-  routyear: el => { const r = getReq(U.letterId); r.outYearOn = el.value === '1'; if (r.outNo) { const old = r.outNo; setOutNo(r); if (old !== r.outNo) addTL(r, `ปรับรูปแบบเลขหนังสือส่งเป็น ที่ ${r.outNo}`); } save(); renderModal(); },
+  rdatemy: el => { const r = getReq(U.letterId); r.dateMode = el.checked ? 'monthyear' : 'today'; delete r.dateMonth; delete r.dateYear; save(); renderModal(); },
+  routyear: el => { const r = getReq(U.letterId); r.outYearOn = el.checked; if (r.outNo) { const old = r.outNo; setOutNo(r); if (old !== r.outNo) addTL(r, `ปรับรูปแบบเลขหนังสือส่งเป็น ที่ ${r.outNo}`); } save(); renderModal(); },
   rgpa: el => { const r = getReq(U.letterId); r.showGpa = el.checked; save(); if ($('#letterDoc')) setDoc(r); },
   signer: el => { signers()[el.dataset.k][el.dataset.f] = el.value.trim(); save(); },
   signdef: el => {
