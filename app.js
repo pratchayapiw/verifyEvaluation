@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.44', at: '03/12/2569 19:56' };
+const APP_VERSION = { no: 'Ver.45', at: '03/12/2569 20:35' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -3852,7 +3852,16 @@ const ACT = {
 /* รับหนังสือ: กรอกอย่างใดอย่างหนึ่ง (รหัสประจำตัว / เลขบัตรประชาชน / ชื่อ-สกุล) แล้วดึงข้อมูลที่เหลือจากฐานข้อมูลให้อัตโนมัติ */
 function findStuFor(p, by) {
   const L = S.students, key = sidKey(p.sid), cid = digits(p.cid);
-  const uniq = a => a.length === 1 ? a[0] : a.length > 1 ? 'many' : null;
+  /* คนเดียวกันที่จบทั้ง ม.3 และ ม.6 มี 2 ระเบียน: ถือเป็นคนเดียว ใช้ระดับที่เลือกไว้ในแถว ถ้าไม่ได้เลือกใช้ระดับสูงสุด
+     'many' เฉพาะเมื่อเป็นคนละคนจริง (เลขบัตรต่างกัน หรือชื่อเดียวกันแต่วันเกิด/รหัสต่างกัน) */
+  const same = (x, y) => x.cid && y.cid ? x.cid === y.cid
+    : normName(x.fname) + normName(x.lname) === normName(y.fname) + normName(y.lname) && ((x.sid && sidKey(x.sid) === sidKey(y.sid)) || (x.dob && x.dob === y.dob));
+  const uniq = a => {
+    if (!a.length) return null;
+    if (!a.every(x => same(x, a[0]))) return 'many';
+    const lv = normLevel(p.level || '');
+    return a.find(x => x.level === lv) || [...a].sort((x, y) => levelRank(y.level) - levelRank(x.level) || String(y.gradDate || '').localeCompare(String(x.gradDate || '')))[0];
+  };
   const bySid = () => key ? uniq(L.filter(s => sidKey(s.sid) === key)) : null;
   const byCid = () => cid.length === 13 ? uniq(L.filter(s => s.cid === cid)) : null;
   const byName = () => {
@@ -3860,7 +3869,7 @@ function findStuFor(p, by) {
     if (fn && !ln && /\s/.test(fn.trim())) { const n = splitName(fn); fn = n.fname; ln = n.lname; }
     if (!normName(fn)) return null;
     const a = L.filter(s => normName(s.fname) === normName(fn) && (!normName(ln) || normName(s.lname) === normName(ln)));
-    return normName(ln) || a.length === 1 ? uniq(a) : (a.length ? 'many' : null);
+    return uniq(a);
   };
   const order = by === 'cid' ? [byCid, bySid, byName] : by === 'name' ? [byName, byCid, bySid] : [bySid, byCid, byName];
   for (const f of order) { const r = f(); if (r) return r; }
@@ -4038,7 +4047,14 @@ const CH = {
   post: el => { U.post[el.dataset.f] = el.value; },
   rfield: el => { const r = getReq(U.letterId); r[el.dataset.f] = el.value.trim(); save(); if (U.modalView === 'env') $('#envelope').innerHTML = envelopeHTML(r); },
   dform: el => { U[el.dataset.d || 'draft'].form = +el.value; render(); },
-  dp: el => { U[el.dataset.d || 'draft'].persons[+el.dataset.i][el.dataset.f] = el.value; },
+  dp: el => {
+    const i = +el.dataset.i, p = U[el.dataset.d || 'draft'].persons[i]; p[el.dataset.f] = el.value;
+    /* เปลี่ยนระดับชั้นของแถวที่ดึงจากฐานข้อมูลแล้ว: สลับไปใช้ระเบียนระดับนั้นของคนเดียวกัน (ถ้ามี) */
+    if (!el.dataset.d && el.dataset.f === 'level' && p.dbId) {
+      const s = findStuFor(p, p.cid ? 'cid' : p.sid ? 'sid' : 'name');
+      if (s && s !== 'many' && s.level === p.level && s.id !== p.dbId) { enrichPerson(p, true); syncRow(i, p); toast(`ใช้ข้อมูล ${s.level} จบ ${fmtBE(s.gradDate)}`); }
+    }
+  },
   aconsent: el => { U.adraft.consent = el.checked; },
   afiles: async el => {
     const files = [...el.files]; let stored = U.adraft.files.reduce((a, f) => a + (f.data ? f.data.length : 0), 0);
