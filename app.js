@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.43', at: '02/12/2569 22:49' };
+const APP_VERSION = { no: 'Ver.44', at: '03/12/2569 19:56' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -108,6 +108,9 @@ function normLevel(s) {
 }
 const normName = s => String(s || '').replace(PREFIX_RE, '').replace(/\s+/g, '');
 const sidKey = s => digits(s).replace(/^0+/, '');
+/* เลขบัตรประชาชนจาก Excel ที่ขึ้นต้นด้วย 0 มักถูกตัดเหลือ 12 หลัก: เติม 0 คืนเมื่อเลขตรวจสอบ (หลักที่ 13) ถูกต้อง */
+const cidOk = c => /^\d{13}$/.test(c) && (11 - [...c.slice(0, 12)].reduce((a, d, i) => a + +d * (13 - i), 0) % 11) % 10 === +c[12];
+function cidOf(v) { const d = digits(v); return d.length === 12 && cidOk('0' + d) ? '0' + d : d; }
 function maskCid(c) { c = digits(c); if (c.length !== 13) return c || '-'; return `${c[0]}-${c.slice(1, 5)}-xxxxx-${c.slice(10, 12)}-${c[12]}`; }
 const fullName = s => `${s.prefix || ''}${s.fname} ${s.lname}`.trim();
 
@@ -716,7 +719,7 @@ function importGradCSV(text) {
   let added = 0, updated = 0, skipped = 0;
   rows.slice(start).forEach(r => {
     const ids = splitIds(r[iSid] || '');
-    const cid = iCid >= 0 ? digits(r[iCid]) : ids.cid;
+    const cid = iCid >= 0 ? cidOf(r[iCid]) : ids.cid;
     const n = iName >= 0 ? splitName(r[iName]) : { fname: '' };
     const extra = { gpa: iGpa >= 0 ? fmtGpa(r[iGpa]) || String(r[iGpa] || '').trim() : '', pp1Set: iSet >= 0 ? digits(r[iSet]) : '', pp1No: iNo >= 0 ? digits(r[iNo]) : '' };
     if (!n.fname) {
@@ -1267,7 +1270,7 @@ function importStudentDB(rows, levelSel, gradSel, fileName) {
     if (C.bd >= 0 && C.bm >= 0 && C.by >= 0) dob = findDate(`${cell(r, C.bd)} ${cell(r, C.bm)} ${cell(r, C.by)}`) || '';
     const missCols = cell(r, C.miss) ? thaiDigits(cell(r, C.miss)).split(/[^\d]+/).filter(Boolean).map(n => h[+n - 1]).filter(Boolean) : [];
     const obj = {
-      sid: digits(sidRaw).padStart(Math.max(5, digits(sidRaw).length), '0'), cid: digits(cell(r, C.cid)),
+      sid: digits(sidRaw).padStart(Math.max(5, digits(sidRaw).length), '0'), cid: cidOf(cell(r, C.cid)),
       prefix: cell(r, C.pre), fname, lname: cell(r, C.ln), level, gradDate, dob,
       pp1Set: padNum(cell(r, C.set), 5), pp1No: padNum(cell(r, C.no), 6), pp2No: digits(cell(r, C.pp2)),
       father: join(cell(r, C.fpre) + cell(r, C.ffn), cell(r, C.fln)), mother: join(cell(r, C.mpre) + cell(r, C.mfn), cell(r, C.mln)),
