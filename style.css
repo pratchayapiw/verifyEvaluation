@@ -7,12 +7,12 @@
   --navy:#720294;--navy-2:#720294;--navy-ink:#fff7fb;--navy-muted:#f0d6f5;
   --primary:#8417a8;--primary-ink:#fffaff;--primary-soft:rgba(114,2,148,.075);--primary-strong:#720294;
   --rose:#c4295f;--rose-strong:#a51d4d;--rose-soft:#fbe9f0;
-  --gold:#ffcc00;--gold-ink:#6e5800;--gold-soft:#fff7c2;--gold-hi:#ffd60a;--gold-deep:#f2b800;--black:#4c0120;--black-2:#5e0a2f;--mulberry:#4c0120;--gold-grad:linear-gradient(#ffd60a,#ffd60a);
+  --gold:#f7b800;--gold-ink:#6e5300;--gold-soft:#fff6c7;--gold-hi:#f7d800;--gold-deep:#f7b800;--black:#4c0120;--black-2:#5e0a2f;--mulberry:#4c0120;--gold-grad:linear-gradient(#f7d800,#f7d800);
   --lux-grad:linear-gradient(135deg,#720294 0%,#951aa6 50%,#c4295f 100%);
   --lux-grad-dark:linear-gradient(115deg,#4c0120 0%,#5e0a2f 34%,#66075a 68%,#720294 100%);
-  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#e6b800;--pink:#c4295f;
+  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#f7b800;--pink:#c4295f;
   --bg:#f6f1f7;--surface:#ffffff;--surface2:#fbf7fc;--line:#eadfee;--line-2:#f3ecf5;--field:#d8c7df;--outline:#c6b0d0;
-  --text:#2f1a22;--muted:#6b5860;--ink-bg:#4c0120;--ink-fg:#ffd60a;--ring:rgba(196,41,95,.38);
+  --text:#2f1a22;--muted:#6b5860;--ink-bg:#4c0120;--ink-fg:#f7d800;--ring:rgba(196,41,95,.38);
   --ok-bg:#ecf4ea;--ok-fg:#3f6b39;--warn-bg:#fbf1d6;--warn-fg:#7a5600;--danger-bg:#fbe7ec;--danger-fg:#a01f45;--info-bg:#f2e9f7;--info-fg:#720294;--neutral-bg:#f1ecf3;--neutral-fg:#5c5063;
   --shadow:0 24px 50px -20px rgba(114,2,148,.26),0 2px 6px rgba(60,20,70,.06);--shadow-sm:0 1px 2px rgba(60,20,70,.05),0 8px 22px -12px rgba(114,2,148,.16);
   --r-lg:14px;--r:10px;--r-sm:7px;
@@ -903,7 +903,7 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,236,190,.7
 .btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#720294,#82109b 50%,#a91f55);filter:none}
 :root[data-theme="dark"] .btn-primary{color:#fff}
 .btn-blue{background:var(--primary-soft);color:var(--primary)}.btn-blue:hover:not(:disabled){background:var(--info-bg)}
-.btn-yellow{background:var(--gold-grad);color:#720294;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 14px -8px rgba(230,184,0,.7)}
+.btn-yellow{background:var(--gold-grad);color:#720294;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 14px -8px rgba(247,184,0,.7)}
 .btn-yellow:hover:not(:disabled){filter:brightness(1.05) saturate(1.1)}
 .btn-outline:hover:not(:disabled){border-color:var(--rose);color:var(--primary);background:var(--rose-soft)}
 .btn-red{background:var(--red)}
@@ -970,14 +970,14 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .btn-blue{background:var(--gold-soft);color:var(--navy);box-shadow:inset 0 0 0 1px rgba(224,169,27,.45)}
 .btn-blue:hover:not(:disabled){background:#f6e6b8}
 .btn-outline:hover:not(:disabled){border-color:var(--gold);color:var(--navy);background:var(--gold-soft)}
-.btn-primary{box-shadow:inset 0 0 0 1.5px rgba(255,214,10,.7),0 6px 14px -8px rgba(114,2,148,.7)}
+.btn-primary{box-shadow:inset 0 0 0 1.5px rgba(247,216,0,.7),0 6px 14px -8px rgba(114,2,148,.7)}
 .pill,.tab-badge{background:var(--gold-grad);color:#720294}
 .eyebrow{color:var(--gold-ink)}
 .q-item.is-new:before{background:var(--gold)}
 .titem.on{box-shadow:inset 3px 0 0 var(--gold)}
 .timeline li:before{background:var(--gold);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--gold-hi)}
 .act-dot{background:var(--gold)}
-.stepper li.cur span{background:var(--gold-grad);border-color:var(--gold);color:#720294;box-shadow:0 0 0 4px rgba(255,214,10,.28)}
+.stepper li.cur span{background:var(--gold-grad);border-color:var(--gold);color:#720294;box-shadow:0 0 0 4px rgba(247,216,0,.28)}
 .ap-step.cur{border-color:var(--gold);background:var(--gold-soft)}
 .ap-step.cur .ap-n{background:var(--gold-grad);color:#720294}
 .modal-bar{box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--gold-hi)}
@@ -986,14 +986,14 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .ic{--ic-acc:#b8892a}
 .top .ic,.btn-primary .ic,.btn-red .ic,.btn-green .ic,.btn-dark .ic,.toast .ic{--ic-acc:var(--gold-hi)}
 .role-icon{color:var(--gold-hi)}
-::selection{background:rgba(255,214,10,.45)}
+::selection{background:rgba(247,216,0,.45)}
 
 /* ===== มัลเบอร์รี #4c0120 (Ver.51 แทนสีดำของ Ver.50): ดำเป็นโครง (หัวเว็บ แถบเมนู แถบหนังสือ ท้ายเว็บ ปุ่มสีเข้ม) · เหลืองทองเป็นเส้นและจุดเด่น · ม่วง #720294 / ชมพูแดงเป็นสีหลัก ===== */
-.top:before{background:radial-gradient(520px 200px at 92% -30%,rgba(255,214,10,.2),transparent 70%),radial-gradient(560px 230px at 75% 150%,rgba(196,41,95,.3),transparent 70%)}
+.top:before{background:radial-gradient(520px 200px at 92% -30%,rgba(247,216,0,.2),transparent 70%),radial-gradient(560px 230px at 75% 150%,rgba(196,41,95,.3),transparent 70%)}
 .brand-logo{box-shadow:0 0 0 2px var(--gold-hi),0 0 0 4.5px var(--black),0 0 0 6.5px var(--gold),0 10px 24px -8px rgba(76,1,32,.6)}
-.seg{background:rgba(255,255,255,.05);border-color:rgba(255,214,10,.45)}
+.seg{background:rgba(255,255,255,.05);border-color:rgba(247,216,0,.45)}
 .seg button.on{background:var(--gold-grad);color:var(--black)}
-.seg-search kbd{border-color:rgba(255,214,10,.5);color:var(--gold-hi)}
+.seg-search kbd{border-color:rgba(247,216,0,.5);color:var(--gold-hi)}
 /* แถบเมนูดำ เมนูที่เลือกเหลืองทอง */
 .navbar{background:var(--black);border-bottom:1px solid #6a1734;box-shadow:0 10px 22px -16px rgba(76,1,32,.7);backdrop-filter:none}
 .nav button{color:#f3d6e0}
@@ -1007,12 +1007,12 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .nav .badge{background:rgba(196,41,95,.28);color:#ffb6cd}
 .nav-sep{background:#6a1734}
 /* ไอคอนบทบาท: แผ่นดำไล่ม่วง ขอบเหลืองทอง */
-.role-icon{background:linear-gradient(145deg,var(--black) 0%,#5f0a3c 42%,#720294 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,214,10,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(76,1,32,.55)}
+.role-icon{background:linear-gradient(145deg,var(--black) 0%,#5f0a3c 42%,#720294 100%)!important;box-shadow:inset 0 0 0 1px rgba(247,216,0,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(76,1,32,.55)}
 .role-icon .ic{stroke:var(--gold-hi);--ic-acc:#ff9cbd}
 .role-icon .ic .d{fill:var(--gold-hi);opacity:.22}
-button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,214,10,.8),0 0 0 3px var(--surface),0 0 0 5px var(--gold-hi),0 16px 26px -10px rgba(114,2,148,.55)}
+button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(247,216,0,.8),0 0 0 3px var(--surface),0 0 0 5px var(--gold-hi),0 16px 26px -10px rgba(114,2,148,.55)}
 /* ปุ่มดำตัวอักษรเหลืองทอง */
-.btn-dark{background:var(--black);color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(255,214,10,.45)}
+.btn-dark{background:var(--black);color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(247,216,0,.45)}
 .btn-dark:hover:not(:disabled){background:#5e0a2f}
 .btn-dark .ic{stroke:var(--gold-hi);--ic-acc:#ff9cbd}
 /* เส้นบนสุดของกล่องหัวหน้าและกล่องสรุป */
@@ -1023,16 +1023,16 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,214,10,.8)
 .modal-bar{background:var(--black);color:#f3eef5;box-shadow:0 3px 0 -1px var(--gold-hi)}
 .modal-bar b,.modal-bar strong{color:#fff}
 .modal-bar .muted{color:#ecccd7}
-.modal-bar .btn-outline{background:transparent;border-color:rgba(255,214,10,.45);color:#fff}
-.modal-bar .btn-outline:hover:not(:disabled){border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(255,214,10,.08)}
-.modal-bar .badge{background:rgba(255,214,10,.15);color:var(--gold-hi)}
+.modal-bar .btn-outline{background:transparent;border-color:rgba(247,216,0,.45);color:#fff}
+.modal-bar .btn-outline:hover:not(:disabled){border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(247,216,0,.08)}
+.modal-bar .badge{background:rgba(247,216,0,.15);color:var(--gold-hi)}
 .modal-bar .btn-blue{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
-.modal-bar .btn-blue:hover:not(:disabled){background:rgba(255,214,10,.12)}
+.modal-bar .btn-blue:hover:not(:disabled){background:rgba(247,216,0,.12)}
 .modal-bar .btn-dark{background:var(--gold-grad);color:var(--black);box-shadow:none}
 .modal-bar .btn-dark .ic{stroke:var(--black)}
-.toast{background:var(--black);color:#fff;box-shadow:0 0 0 1px rgba(255,214,10,.45),var(--shadow)}
+.toast{background:var(--black);color:#fff;box-shadow:0 0 0 1px rgba(247,216,0,.45),var(--shadow)}
 /* ท้ายเว็บดำ */
 .footer{background:var(--black);color:#ecccd7;border-top:3px solid var(--gold)}
 .footer a{color:var(--gold-hi)}
 
-/* ===== เหลือง (Ver.53): เปลี่ยนเหลืองทองเมทัลลิกเป็นสีเหลืองเรียบ #ffd60a ไม่ไล่เงา ===== */
+/* ===== เหลือง (Ver.53–54): สีเหลืองเรียบสองเฉด #f7d800 (สว่าง) และ #f7b800 (เข้ม) ไม่ไล่เงา ===== */
