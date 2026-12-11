@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.55', at: '11/12/2569 19:46' };
+const APP_VERSION = { no: 'Ver.56', at: '11/12/2569 19:51' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -472,7 +472,7 @@ if (!CLOUD) migrateState();
 const U = {
   mode: /^#staff$/.test(location.hash) ? 'staff' : /^#(agency|portal)$/.test(location.hash) ? 'agency' : 'home',
   view: 'dash', reqId: null, trackId: null, letterId: null,
-  gq: '', glevel: '', gyear: '', fq: '', fOnly: true, tq: '', vq: '', showAdd: false,
+  gq: '', glevel: '', gyear: '', fq: '', fOnly: true, tq: '', tsort: 'recv-desc', tstage: '', vq: '', showAdd: false,
   draft: newDraft(), lastImport: '',
   staffAuth: false, agencyId: null, aView: 'home', aTab: 'login', aReqId: null, adraft: null, returnId: null, authErr: ''
 };
@@ -1198,11 +1198,39 @@ function vOutgoing() {
   </tbody></table></div></div>`;
 }
 
+/* ขั้นตอนของหนังสือรับ (ใช้กรองหน้าติดตาม): เพิ่มชื่อ › ตรวจสอบ › จัดทำหนังสือตอบ › ออกเลขแล้ว รอส่ง › ส่งแล้ว */
+const TR_STAGES = [['names', 'เพิ่มชื่อ'], ['check', 'ตรวจสอบ'], ['letter', 'จัดทำหนังสือตอบกลับ'], ['outno', 'ออกเลขหนังสือส่งแล้ว'], ['sent', 'ส่งหนังสือแจ้งผลแล้ว']];
+function trStage(r) {
+  if (r.status === 'replied') return 'sent';
+  if (!r.persons.length || r.persons.some(p => !String(p.fname || '').trim())) return 'names';
+  if (r.status !== 'done') return 'check';
+  return r.outNo ? 'outno' : 'letter';
+}
+const TR_SORTS = [['recv-desc', 'วันที่รับ (ธุรการ) ล่าสุดก่อน'], ['recv-asc', 'วันที่รับ (ธุรการ) เก่าสุดก่อน'], ['reg-desc', 'เลขรับ มาก → น้อย'], ['reg-asc', 'เลขรับ น้อย → มาก'], ['due', 'ใกล้ครบกำหนดตอบก่อน'], ['agency', 'ชื่อหน่วยงาน ก → ฮ']];
+const regSeq = r => { const m = thaiDigits(r.regNo || '').match(/\d+/); return m ? +m[0] : -1; };
+function trSorted(list) {
+  const k = U.tsort || 'recv-desc', rd = r => r.recvDate || '';
+  const cmp = {
+    'recv-desc': (a, b) => rd(b).localeCompare(rd(a)) || regSeq(b) - regSeq(a),
+    'recv-asc': (a, b) => rd(a).localeCompare(rd(b)) || regSeq(a) - regSeq(b),
+    'reg-desc': (a, b) => regSeq(b) - regSeq(a) || rd(b).localeCompare(rd(a)),
+    'reg-asc': (a, b) => regSeq(a) - regSeq(b) || rd(a).localeCompare(rd(b)),
+    due: (a, b) => (a.status === 'replied') - (b.status === 'replied') || (dueOf(a) || '9999').localeCompare(dueOf(b) || '9999') || rd(a).localeCompare(rd(b)),
+    agency: (a, b) => String(a.agency || '').localeCompare(String(b.agency || ''), 'th') || rd(b).localeCompare(rd(a))
+  }[k];
+  return [...list].sort(cmp);
+}
+function trackFilters() {
+  const all = REQS(), n = k => all.filter(r => trStage(r) === k).length, cur = U.tstage || '';
+  return `<div class="tr-tools"><label for="tr-sort" class="small" style="margin:0">เรียงตาม</label><select id="tr-sort" data-ch="trsort">${TR_SORTS.map(([v, t]) => `<option value="${v}" ${(U.tsort || 'recv-desc') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+  <div class="tr-stages" role="group" aria-label="กรองตามขั้นตอน"><button type="button" class="tr-st ${!cur ? 'on' : ''}" data-act="trstage" data-v="">ทั้งหมด <b>${all.length}</b></button>${TR_STAGES.map(([k, t]) => `<button type="button" class="tr-st st-${k} ${cur === k ? 'on' : ''}" data-act="trstage" data-v="${k}">${t} <b>${n(k)}</b></button>`).join('')}</div>`;
+}
 function trackList() {
-  const q = U.tq.trim().toLowerCase();
-  const list = REQS().sort(byRecv).filter(r => !q || [r.regNo, r.docNo, r.agency, r.outNo].join(' ').toLowerCase().includes(q));
-  if (!list.length) return `<p class="muted small">ไม่พบหนังสือที่ตรงกับคำค้น</p>`;
-  return list.map(r => `<button type="button" class="titem ${r.id === U.trackId ? 'on' : ''}" data-act="trsel" data-id="${r.id}"><b>${regLbl(r)} · ${esc(r.agency)}</b><span class="sub">ที่ ${esc(r.docNo)}</span><span>${statusBadge(r)}</span></button>`).join('');
+  const q = U.tq.trim().toLowerCase(), st = U.tstage || '';
+  const list = trSorted(REQS().filter(r => (!st || trStage(r) === st) && (!q || [r.regNo, r.docNo, r.agency, r.outNo].join(' ').toLowerCase().includes(q))));
+  if (!list.length) return `<p class="muted small">${q ? 'ไม่พบหนังสือที่ตรงกับคำค้น' : 'ไม่มีหนังสือในขั้นตอนนี้'}</p>`;
+  const lbl = Object.fromEntries(TR_STAGES);
+  return list.map(r => `<button type="button" class="titem ${r.id === U.trackId ? 'on' : ''}" data-act="trsel" data-id="${r.id}"><b>${regLbl(r)} · ${esc(r.agency)}</b><span class="sub">ที่ ${esc(r.docNo)} · รับ (ธุรการ) ${fmtBE(r.recvDate)}</span><span class="row" style="gap:6px"><span class="badge tr-b st-${trStage(r)}">${lbl[trStage(r)]}</span>${r.outNo ? `<span class="sub">ส่งออกที่ ${esc(r.outNo)}</span>` : ''}</span></button>`).join('');
 }
 function trackDetail(r) {
   if (!r) return `<p class="muted">เลือกหนังสือจากรายการ</p>`;
@@ -1216,7 +1244,7 @@ function vTrack() {
   if (!getReq(U.trackId)) U.trackId = (REQS().sort(byRecv)[0] || {}).id || null;
   return `<div class="pagehead"><h1>ติดตามสถานะหนังสือ</h1><p class="muted">ดูขั้นตอนและประวัติการดำเนินการของหนังสือแต่ละฉบับ รายการที่มี 🔒 ไม่แสดงต่อหน่วยงานภายนอก</p></div>
   ${subNav(U.view)}
-  <div class="grid g-1-2"><div class="card"><label for="tr-q">ค้นหาหนังสือ</label><input id="tr-q" data-in="trq" value="${esc(U.tq)}" placeholder="เลขรับ / เลขที่หนังสือ / หน่วยงาน"><div class="tlist" id="tr-list">${trackList()}</div></div>
+  <div class="grid g-1-2"><div class="card"><label for="tr-q">ค้นหาหนังสือ</label><input id="tr-q" data-in="trq" value="${esc(U.tq)}" placeholder="เลขรับ / เลขที่หนังสือ / หน่วยงาน / เลขส่ง"><div id="tr-filters">${trackFilters()}</div><div class="tlist" id="tr-list">${trackList()}</div></div>
   <div class="card" id="tr-detail">${trackDetail(getReq(U.trackId))}</div></div>`;
 }
 
@@ -3498,6 +3526,7 @@ const ACT = {
   manualopen: b => { U.manual = { r: b.dataset.r, i: +b.dataset.i }; render(); setTimeout(() => $('.manual-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); },
   manualclose: () => { U.manual = null; render(); },
   gosettings: b => { U.stab = b.dataset.v; go('settings'); },
+  trstage: b => { U.tstage = b.dataset.v; $('#tr-filters').innerHTML = trackFilters(); $('#tr-list').innerHTML = trackList(); },
   vfback: () => { U.reqId = null; U.manual = null; render(); window.scrollTo(0, 0); },
   manualsave: () => manualSave(),
   manualquick: b => manualQuick(b),
@@ -3959,6 +3988,7 @@ const IN = {
   feq: el => { U.fq = el.value; $('#fe-table').innerHTML = feesTable(); }
 };
 const CH = {
+  trsort: el => { U.tsort = el.value; $('#tr-list').innerHTML = trackList(); },
   certset: el => { const f = el.dataset.f; S.settings[f] = el.type === 'checkbox' ? el.checked : el.value.trim().toLowerCase(); save(); render(); },
   rsignmode: el => setSignMode(getReq(U.letterId), el.value),
   stf: el => {
