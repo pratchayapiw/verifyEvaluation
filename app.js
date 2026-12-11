@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.54', at: '11/12/2569 19:42' };
+const APP_VERSION = { no: 'Ver.55', at: '11/12/2569 19:46' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -493,7 +493,25 @@ const getStu = id => S.students.find(s => s.id === id);
 const byRecv = (a, b) => (b.recvDate || '').localeCompare(a.recvDate || '') || b.regNo.localeCompare(a.regNo);
 const outstanding = sid => S.fees.filter(f => f.studentId === sid).reduce((a, f) => a + Math.max(0, f.amount - f.paid), 0);
 const totalOutstanding = () => S.fees.reduce((a, f) => a + Math.max(0, f.amount - f.paid), 0);
-const regTaken = (reg, exceptId) => S.requests.some(x => x.id !== exceptId && x.regNo && x.regNo.replace(/\s/g, '') === String(reg).replace(/\s/g, ''));
+/* เลขรับ "2193" กับ "2193/2569" ถือเป็นเลขเดียวกัน (ปีเดียวกัน) */
+const regKey = (reg, d) => { const t = thaiDigits(String(reg || '')).replace(/\s/g, ''), m = t.match(/^(\d+)(?:\/(\d{4}))?$/); return m ? +m[1] + '/' + (m[2] || (d ? +String(d).slice(0, 4) + 543 : '')) : t; };
+const regTaken = (reg, exceptId, date) => S.requests.some(x => x.id !== exceptId && x.regNo && (x.regNo.replace(/\s/g, '') === String(reg).replace(/\s/g, '') || regKey(x.regNo, x.recvDate) === regKey(reg, date || todayISO())));
+/* หนังสือรับซ้ำ: เลขที่หนังสือเดียวกันจากหน่วยงานเดียวกัน หรือรายชื่อผู้ขอชุดเดียวกันจากหน่วยงานเดียวกัน */
+const agKey = r => String(r.agency || '').replace(/\s/g, '');
+const pplKey = r => (r.persons || []).map(p => digits(p.cid) || normName(p.fname) + normName(p.lname)).filter(Boolean).sort().join('|');
+const ST_RANK = { replied: 4, done: 3, checking: 2, received: 1 };
+function dupGroups(list) {
+  const groups = [], seen = new Set();
+  list.forEach(a => {
+    if (seen.has(a.id)) return;
+    const g = list.filter(b => b.id === a.id || (!seen.has(b.id) && agKey(b) === agKey(a) && ((docKey(a.docNo) && docKey(b.docNo) === docKey(a.docNo)) || (pplKey(a) && pplKey(b) === pplKey(a)))));
+    if (g.length > 1) {
+      g.sort((x, y) => (ST_RANK[y.status] || 0) - (ST_RANK[x.status] || 0) || (y.timeline || []).length - (x.timeline || []).length);
+      g.forEach(x => seen.add(x.id)); groups.push(g);
+    }
+  });
+  return groups;
+}
 const statusBadge = r => `<span class="badge ${STATUS[r.status].c}">${STATUS[r.status].t}</span>`;
 const resultBadge = k => `<span class="badge ${RESULT[k].c}">${RESULT[k].t}</span>`;
 function addTL(r, text, pub) { r.timeline.push({ t: Date.now(), text, pub: !!pub }); }
@@ -995,10 +1013,18 @@ function resultSummary(r) {
   if (uc && r.status !== 'replied') parts.push(`<span class="badge neutral">รอยืนยัน ${uc}</span>`);
   return `<div class="row" style="gap:4px">${parts.join('')}</div>`;
 }
+const dupIds = () => new Set(dupGroups(REQS()).flatMap(g => g.map(r => r.id)));
+function dupPanel() {
+  const G = dupGroups(REQS());
+  if (!G.length) return '';
+  const row = (r, keep) => `<li class="dup-row${keep ? ' keep' : ''}"><span><b>เลขรับ ${regLbl(r)}</b> · รับ ${fmtBE(r.recvDate)} · ${statusBadge(r)}${r.outNo ? ` · ส่งออกที่ ${esc(S.settings.docPrefix + r.outNo)}` : ''}</span>${keep ? '<span class="badge ok">เก็บไว้</span>' : `<button type="button" class="btn btn-red sm" data-act="deldup" data-id="${r.id}" data-keep="">ลบรายการซ้ำ</button>`}</li>`;
+  return `<div class="notice warn dup-box"><b>${ic('alert')} พบหนังสือรับซ้ำ ${G.length} ชุด</b> ระบบเลือกเก็บฉบับที่ดำเนินการไปไกลที่สุด (ส่งแล้ว › ตรวจครบ › กำลังตรวจ › รับแล้ว) ตรวจทานแล้วกดลบฉบับที่ซ้ำ
+  ${G.map(g => `<div class="dup-grp"><div class="small">${esc(g[0].agency)} · ที่ ${esc(g[0].docNo)} · ${g[0].persons.length} ราย</div><ul>${g.map((r, i) => row(r, i === 0)).join('')}</ul></div>`).join('')}</div>`;
+}
 function reqTable(list, ctx) {
   if (!list.length) return `<p class="muted">ยังไม่มีหนังสือ</p>`;
   return `<div class="tablewrap"><table><thead><tr><th>เลขรับ</th><th>วันที่รับ</th><th>หน่วยงาน / เลขที่หนังสือ</th><th>แบบ</th><th class="num">ราย</th><th>สถานะ</th><th></th></tr></thead><tbody>
-  ${list.map(r => `<tr><td><b>${regLbl(r)}</b></td><td>${fmtBE(r.recvDate)}</td><td>${esc(r.agency)}<div class="sub">ที่ ${esc(r.docNo)}</div></td><td>${r.form == 1 ? 'แบบที่ 1' : 'แบบที่ 2'}</td><td class="num">${r.persons.length}</td><td>${statusBadge(r)}${r.urgent ? ` <span class="badge danger">${esc(r.urgent)}</span>` : ''}<div style="margin-top:4px">${ageChip(r)}</div></td>
+  ${list.map(r => `<tr><td><b>${regLbl(r)}</b>${ctx === 'receive' && dupIds().has(r.id) ? ' <span class="badge warn">ซ้ำ</span>' : ''}</td><td>${fmtBE(r.recvDate)}</td><td>${esc(r.agency)}<div class="sub">ที่ ${esc(r.docNo)}</div></td><td>${r.form == 1 ? 'แบบที่ 1' : 'แบบที่ 2'}</td><td class="num">${r.persons.length}</td><td>${statusBadge(r)}${r.urgent ? ` <span class="badge danger">${esc(r.urgent)}</span>` : ''}<div style="margin-top:4px">${ageChip(r)}</div></td>
   <td class="tdact"><button type="button" class="btn btn-outline sm" data-act="openverify" data-id="${r.id}">ตรวจสอบ</button>${ctx === 'dash' ? '' : ` <button type="button" class="btn btn-outline sm" data-act="opentrack" data-id="${r.id}">ติดตาม</button>`}${ctx === 'receive' && r.status !== 'replied' ? ` <button type="button" class="btn btn-outline sm" data-act="editreq" data-id="${r.id}">แก้ไข</button>` : ''}${ctx === 'receive' ? ` <button type="button" class="btn btn-outline sm" data-act="delreq" data-id="${r.id}">ลบ</button>` : ''}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
@@ -1092,7 +1118,7 @@ function vReceive() {
     <div class="row end form-actions">${d.editingId ? '' : '<button type="button" class="btn btn-outline" data-act="resetdraft">ล้างฟอร์ม</button>'}<button class="btn btn-primary" type="submit">${d.editingId ? '💾 บันทึกการแก้ไข' : 'บันทึกรับหนังสือ'}</button></div>
   </form></div>
   <div ${tp('rtab', 'inbox', 'form')}>${onlineInbox()}</div>
-  <div class="stack" ${tp('rtab', 'register', 'form')}>${regImportCard()}<div class="card"><h2>ทะเบียนหนังสือรับ</h2>${reqTable(REQS().sort(byRecv), 'receive')}</div></div>`;
+  <div class="stack" ${tp('rtab', 'register', 'form')}>${regImportCard()}<div class="card"><h2>ทะเบียนหนังสือรับ</h2>${dupPanel()}${reqTable(REQS().sort(byRecv), 'receive')}</div></div>`;
 }
 
 const NOTE_PRESETS = ['ศึกษาต่อสถาบันอื่น', 'ลาออกระหว่างปีการศึกษา', 'ย้ายสถานศึกษา', 'ยังไม่สำเร็จการศึกษา', 'ไม่มีรายชื่อในทะเบียนนักเรียน', 'ชื่อ-สกุลไม่ตรงกับหลักฐาน', 'วันที่สำเร็จการศึกษาไม่ตรงกับหลักฐาน', 'ระดับชั้นที่สำเร็จไม่ตรงกับหลักฐาน', 'จบ ม.6 ภาคเรียนที่ 1'];
@@ -2583,7 +2609,7 @@ function recallReply(r) {
 function confirmBox({ title, html, ok = 'ยืนยัน', cancel = 'ยกเลิก', danger = false }) {
   return new Promise(res => {
     const el = document.createElement('div'); el.className = 'cfm-wrap'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = `<div class="cfm"><h3>${title}</h3><div class="cfm-body">${html}</div><div class="row end"><button type="button" class="btn btn-outline" data-x="0">${cancel}</button><button type="button" class="btn ${danger ? 'btn-yellow' : 'btn-primary'}" data-x="1">${ok}</button></div></div>`;
+    el.innerHTML = `<div class="cfm"><h3>${title}</h3><div class="cfm-body">${html}</div><div class="row end"><button type="button" class="btn btn-outline" data-x="0">${cancel}</button><button type="button" class="btn ${danger ? 'btn-red' : 'btn-primary'}" data-x="1">${ok}</button></div></div>`;
     const done = v => { confirmBox.vals = [...el.querySelectorAll('input,textarea')].map(i => i.value); document.removeEventListener('keydown', key); el.remove(); res(v); };
     const key = e => { if (e.key === 'Escape') done(false); };
     el.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) done(b.dataset.x === '1'); else if (e.target === el) done(false); });
@@ -3576,6 +3602,15 @@ const ACT = {
     setTimeout(() => $('#rc-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   },
   canceledit: () => { U.draft = newDraft(); render(); toast('ยกเลิกการแก้ไขแล้ว'); },
+  deldup: async b => {
+    const r = getReq(b.dataset.id); if (!r) return;
+    const g = dupGroups(REQS()).find(x => x.some(y => y.id === r.id)), keep = g && g[0];
+    if (!keep || keep.id === r.id) return toast('ไม่พบฉบับที่จะเก็บไว้', 'err');
+    const ok = await confirmBox({ title: 'ลบหนังสือรับที่ซ้ำ', html: `<p>ลบ <b>เลขรับ ${esc(r.regNo)}</b> (${STATUS[r.status].t}) ออกจากทะเบียน และเก็บ <b>เลขรับ ${esc(keep.regNo)}</b> (${STATUS[keep.status].t}) ไว้</p>${r.outNo ? `<p class="muted small">ฉบับที่ลบเคยออกเลขส่ง ${esc(S.settings.docPrefix + r.outNo)} ไว้ เลขนี้ไม่ถูกนำกลับมาใช้ ควรหมายเหตุในทะเบียนหนังสือส่งของธุรการว่ายกเลิก</p>` : ''}<p class="muted small">ลบแล้วกู้คืนไม่ได้</p>`, ok: 'ลบรายการซ้ำ', danger: true });
+    if (!ok) return;
+    addTL(keep, `ลบหนังสือรับที่ซ้ำ เลขรับ ${r.regNo}${r.outNo ? ` (เลขส่ง ${r.outNo} ยกเลิก)` : ''}`);
+    S.requests = S.requests.filter(x => x.id !== r.id); save(); render(); toast(`ลบเลขรับ ${r.regNo} ที่ซ้ำแล้ว`);
+  },
   delreq: b => { if (!armed(b, 'ยืนยันลบ?')) return; S.requests = S.requests.filter(r => r.id !== b.dataset.id); save(); render(); toast('ลบหนังสือแล้ว'); },
   automatch: b => {
     const r = getReq(b.dataset.id), n = autoCheckReq(r);
@@ -4152,7 +4187,15 @@ const FORMS = {
     if (noPfx.length) miss.push('คำนำหน้า/ยศ ของรายชื่อลำดับ ' + noPfx.join(', '));
     if (miss.length) return toast('กรอกให้ครบ: ' + miss.join(', '), 'err');
     const reg = thaiDigits(d.regno).trim();
-    if (regTaken(reg, d.editingId)) return toast(`เลขทะเบียนรับ ${reg} ถูกใช้แล้ว`, 'err');
+    if (regTaken(reg, d.editingId, d.date)) return toast(`เลขทะเบียนรับ ${reg} ถูกใช้แล้ว`, 'err');
+    if (!old && !d.dupOk) {
+      const probe = { agency: d.agency.trim(), docNo: d.docno.trim(), persons };
+      const ex = REQS().find(x => agKey(x) === agKey(probe) && ((docKey(probe.docNo) && docKey(x.docNo) === docKey(probe.docNo)) || (pplKey(probe) && pplKey(x) === pplKey(probe))));
+      if (ex) {
+        confirmBox({ title: 'หนังสือนี้รับไว้แล้ว', html: `<p>${esc(ex.agency)} ที่ ${esc(ex.docNo)} รับไว้แล้วเป็น <b>เลขรับ ${esc(ex.regNo)}</b> (${STATUS[ex.status].t}) วันที่ ${fmtBE(ex.recvDate)}</p><p class="muted small">ถ้าเป็นหนังสือฉบับใหม่ (เช่น ขอตรวจซ้ำ) กดบันทึกต่อได้</p>`, ok: 'บันทึกเป็นฉบับใหม่' }).then(go2 => { if (go2) { d.dupOk = true; FORMS.receive(); } });
+        return;
+      }
+    }
     if (old) {
       const changed = [];
       const F = { regNo: [reg, 'เลขทะเบียนรับ'], recvDate: [d.date || old.recvDate, 'วันที่รับ'], agency: [d.agency.trim(), 'หน่วยงาน'], to: [d.to.trim(), 'เรียน'], docNo: [d.docno.trim(), 'เลขที่หนังสือ'], docDate: [d.docdate, 'ลงวันที่'], email: [d.email.trim().toLowerCase(), 'E-mail'], aaddr: [(d.aaddr || '').trim(), 'ที่อยู่'], aphone: [(d.aphone || '').trim(), 'โทรศัพท์'], dueText: [(d.due || '').trim(), 'กำหนดส่ง'], replyHow: [(d.how || '').trim(), 'ช่องทางตอบกลับ'], form: [d.form, 'แบบหนังสือ'] };

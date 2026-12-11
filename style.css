@@ -1036,3 +1036,9 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(247,216,0,.8),
 .footer a{color:var(--gold-hi)}
 
 /* ===== เหลือง (Ver.53–54): สีเหลืองเรียบสองเฉด #f7d800 (สว่าง) และ #f7b800 (เข้ม) ไม่ไล่เงา ===== */
+/* หนังสือรับซ้ำ (Ver.55) */
+.dup-box{display:grid;gap:10px}
+.dup-grp{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;color:var(--text)}
+.dup-grp ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.dup-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 8px;border-radius:var(--r-sm);background:var(--surface2)}
+.dup-row.keep{background:var(--ok-bg)}
