@@ -4,17 +4,17 @@
    ไอคอน: เส้นไล่สีม่วง→ชมพูแดง · ไอคอนบทบาทเป็นแผ่นอัญมณีม่วง ขอบทอง ไอคอนสีทอง
    Noto Serif Thai (หัวเรื่อง) + IBM Plex Sans Thai (ส่วนใช้งาน) · หนังสือราชการ/PDF ใช้ TH Sarabun ขาวดำตามเดิม */
 :root{
-  --navy:#720294;--navy-2:#720294;--navy-ink:#fff7fb;--navy-muted:#f0d6f5;
-  --primary:#8417a8;--primary-ink:#fffaff;--primary-soft:rgba(114,2,148,.075);--primary-strong:#720294;
-  --rose:#c4295f;--rose-strong:#a51d4d;--rose-soft:#fbe9f0;
-  --gold:#f7b800;--gold-ink:#6e5300;--gold-soft:#fff6c7;--gold-hi:#f7d800;--gold-deep:#f7b800;--black:#4c0120;--black-2:#5e0a2f;--mulberry:#4c0120;--gold-grad:linear-gradient(#f7d800,#f7d800);
-  --lux-grad:linear-gradient(135deg,#720294 0%,#951aa6 50%,#c4295f 100%);
-  --lux-grad-dark:linear-gradient(115deg,#4c0120 0%,#5e0a2f 34%,#66075a 68%,#720294 100%);
-  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#f7b800;--pink:#c4295f;
-  --bg:#f6f1f7;--surface:#ffffff;--surface2:#fbf7fc;--line:#eadfee;--line-2:#f3ecf5;--field:#d8c7df;--outline:#c6b0d0;
-  --text:#2f1a22;--muted:#6b5860;--ink-bg:#4c0120;--ink-fg:#f7d800;--ring:rgba(196,41,95,.38);
-  --ok-bg:#ecf4ea;--ok-fg:#3f6b39;--warn-bg:#fbf1d6;--warn-fg:#7a5600;--danger-bg:#fbe7ec;--danger-fg:#a01f45;--info-bg:#f2e9f7;--info-fg:#720294;--neutral-bg:#f1ecf3;--neutral-fg:#5c5063;
-  --shadow:0 24px 50px -20px rgba(114,2,148,.26),0 2px 6px rgba(60,20,70,.06);--shadow-sm:0 1px 2px rgba(60,20,70,.05),0 8px 22px -12px rgba(114,2,148,.16);
+  --navy:#3d2f86;--navy-2:#3d2f86;--navy-ink:#fff7fb;--navy-muted:#f0d6f5;
+  --primary:#5144a2;--primary-ink:#fffaff;--primary-soft:rgba(61,47,134,.075);--primary-strong:#3d2f86;
+  --rose:#b45095;--rose-strong:#8f3c78;--rose-soft:#f6eaf3;
+  --gold:#d4a63c;--gold-ink:#7a5a12;--gold-soft:#fbf3dd;--gold-hi:#ecbf4d;--gold-deep:#d4a63c;--black:#241d4f;--black-2:#2f2763;--mulberry:#241d4f;--gold-grad:linear-gradient(#ecbf4d,#ecbf4d);
+  --lux-grad:linear-gradient(135deg,#3d2f86 0%,#774f93 50%,#b45095 100%);
+  --lux-grad-dark:linear-gradient(115deg,#241d4f 0%,#2f2763 34%,#4a2f7a 68%,#3d2f86 100%);
+  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#d4a63c;--pink:#b45095;
+  --bg:#f5f3f8;--surface:#ffffff;--surface2:#faf9fc;--line:#e6e1ee;--line-2:#f0edf5;--field:#cfc8dc;--outline:#b9afcb;
+  --text:#221d33;--muted:#625b72;--ink-bg:#241d4f;--ink-fg:#ecbf4d;--ring:rgba(180,80,149,.38);
+  --ok-bg:#ecf4ea;--ok-fg:#3f6b39;--warn-bg:#fbf1d6;--warn-fg:#7a5600;--danger-bg:#fbe7ec;--danger-fg:#a01f45;--info-bg:#f2e9f7;--info-fg:#3d2f86;--neutral-bg:#f1ecf3;--neutral-fg:#5c5063;
+  --shadow:0 24px 50px -20px rgba(61,47,134,.26),0 2px 6px rgba(60,20,70,.06);--shadow-sm:0 1px 2px rgba(60,20,70,.05),0 8px 22px -12px rgba(61,47,134,.16);
   --r-lg:14px;--r:10px;--r-sm:7px;
   --f-head:"Noto Serif Thai","Sarabun","IBM Plex Sans Thai",serif;
   --f-ui:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;
@@ -845,11 +845,11 @@ input[type=radio],input[type=checkbox]{accent-color:var(--primary)}
 /* ===== Premium Luxury: ม่วง · ชมพูแดง · ทอง (Ver.46) ===== */
 h1,h2,h3{color:var(--navy)}
 :root[data-theme="dark"] h1,:root[data-theme="dark"] h2,:root[data-theme="dark"] h3{color:var(--text)}
-body{background:radial-gradient(1200px 520px at 100% -10%,rgba(196,41,95,.07),transparent 60%),radial-gradient(900px 480px at -10% 0%,rgba(114,2,148,.07),transparent 55%),var(--bg);background-attachment:fixed}
-::selection{background:rgba(196,41,95,.22)}
+body{background:radial-gradient(1200px 520px at 100% -10%,rgba(180,80,149,.07),transparent 60%),radial-gradient(900px 480px at -10% 0%,rgba(61,47,134,.07),transparent 55%),var(--bg);background-attachment:fixed}
+::selection{background:rgba(180,80,149,.22)}
 /* ส่วนหัว: ม่วงเข้มไล่ชมพูแดง เส้นทองคู่ */
 .top{background:var(--lux-grad-dark);color:var(--navy-ink);border-top:0;position:relative;overflow:hidden}
-.top:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 220px at 85% -40%,rgba(236,210,143,.22),transparent 70%),radial-gradient(500px 200px at 10% 140%,rgba(196,41,95,.25),transparent 70%);pointer-events:none}
+.top:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 220px at 85% -40%,rgba(236,210,143,.22),transparent 70%),radial-gradient(500px 200px at 10% 140%,rgba(180,80,149,.25),transparent 70%);pointer-events:none}
 .top:after{height:5px;background:var(--gold-hi);-webkit-mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);opacity:1}
 .topin{position:relative}
 .brand-unit{color:#fff}
@@ -861,12 +861,12 @@ body{background:radial-gradient(1200px 520px at 100% -10%,rgba(196,41,95,.07),tr
 .seg{background:rgba(255,255,255,.08);border:1px solid rgba(236,210,143,.35);box-shadow:none;backdrop-filter:blur(6px)}
 .seg button,.seg .seg-search,.seg .who{color:#fff}
 .seg button:hover{background:rgba(255,255,255,.12);color:#fff}
-.seg button.on{background:var(--gold-grad);color:#720294}
+.seg button.on{background:var(--gold-grad);color:#3d2f86}
 .seg .who{border-right-color:rgba(236,210,143,.3)}
 .seg-search kbd{border-color:rgba(236,210,143,.4);color:var(--gold-hi)}
 .sync{background:rgba(255,255,255,.12);color:#fff}
 /* เมนู */
-.navbar{background:rgba(255,255,255,.94);backdrop-filter:saturate(1.3) blur(8px);border-bottom:1px solid var(--line);box-shadow:0 6px 18px -14px rgba(114,2,148,.35)}
+.navbar{background:rgba(255,255,255,.94);backdrop-filter:saturate(1.3) blur(8px);border-bottom:1px solid var(--line);box-shadow:0 6px 18px -14px rgba(61,47,134,.35)}
 :root[data-theme="dark"] .navbar{background:rgba(28,17,33,.92)}
 .nav button{color:var(--muted)}
 .nav button:hover{color:var(--primary)}
@@ -877,18 +877,18 @@ body{background:radial-gradient(1200px 520px at 100% -10%,rgba(196,41,95,.07),tr
 /* ไอคอน: เส้นไล่สีม่วง→ชมพูแดง */
 h2 .ic,h3 .ic,.gs-item .ic,.queue-empty .ic{stroke:url(#lux-ic)}
 /* ไอคอนบทบาท/ทางลัด: แผ่นอัญมณีม่วง ขอบทอง ไอคอนทอง */
-.role-icon{width:56px;aspect-ratio:1;border-radius:16px!important;background:var(--lux-grad)!important;color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(255,236,190,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(114,2,148,.6);position:relative;overflow:hidden}
+.role-icon{width:56px;aspect-ratio:1;border-radius:16px!important;background:var(--lux-grad)!important;color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(255,236,190,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(61,47,134,.6);position:relative;overflow:hidden}
 .role-icon:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.35),transparent 42%);pointer-events:none}
 .role-icon .ic{width:27px;height:27px;stroke:var(--gold-hi);stroke-width:1.7;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .action-card .role-icon{width:50px}
 .role-card:hover{border-color:var(--gold);box-shadow:var(--shadow);transform:translateY(-2px)}
-button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,236,190,.7),0 0 0 3px var(--surface),0 0 0 4.5px var(--gold),0 16px 26px -10px rgba(196,41,95,.55)}
+button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,236,190,.7),0 0 0 3px var(--surface),0 0 0 4.5px var(--gold),0 16px 26px -10px rgba(180,80,149,.55)}
 /* การ์ด หัวเรื่อง ตัวเลข */
 .card{border-color:var(--line);box-shadow:var(--shadow-sm)}
-.hero{background:linear-gradient(135deg,#ffffff 0%,#fcf6fb 55%,#fbeef3 100%);border-color:var(--line);box-shadow:var(--shadow-sm)}
+.hero{background:linear-gradient(135deg,#ffffff 0%,#faf8fc 55%,#f6f0f7 100%);border-color:var(--line);box-shadow:var(--shadow-sm)}
 :root[data-theme="dark"] .hero{background:linear-gradient(135deg,var(--surface),var(--surface2))}
 .hero:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--rose) 55%,var(--gold) 100%)}
-.hero:after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(196,41,95,.12),transparent 65%);pointer-events:none}
+.hero:after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(180,80,149,.12),transparent 65%);pointer-events:none}
 .hero h1{background:linear-gradient(90deg,var(--navy),var(--primary) 55%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
 :root[data-theme="dark"] .hero h1{background:none;color:var(--text)}
 .eyebrow{color:var(--rose);letter-spacing:.06em;font-weight:600}
@@ -899,17 +899,17 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,236,190,.7
 .auth{box-shadow:var(--shadow);border-top:1px solid var(--line);position:relative;overflow:hidden}
 .auth:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--rose),var(--gold))}
 /* ปุ่ม */
-.btn-primary{background:var(--lux-grad);color:#fff;box-shadow:inset 0 0 0 1px rgba(236,210,143,.45),0 6px 14px -8px rgba(114,2,148,.7)}
-.btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#720294,#82109b 50%,#a91f55);filter:none}
+.btn-primary{background:var(--lux-grad);color:#fff;box-shadow:inset 0 0 0 1px rgba(236,210,143,.45),0 6px 14px -8px rgba(61,47,134,.7)}
+.btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#3d2f86,#4a3c96 50%,#8f3c78);filter:none}
 :root[data-theme="dark"] .btn-primary{color:#fff}
 .btn-blue{background:var(--primary-soft);color:var(--primary)}.btn-blue:hover:not(:disabled){background:var(--info-bg)}
-.btn-yellow{background:var(--gold-grad);color:#720294;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 14px -8px rgba(247,184,0,.7)}
+.btn-yellow{background:var(--gold-grad);color:#3d2f86;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 14px -8px rgba(247,184,0,.7)}
 .btn-yellow:hover:not(:disabled){filter:brightness(1.05) saturate(1.1)}
 .btn-outline:hover:not(:disabled){border-color:var(--rose);color:var(--primary);background:var(--rose-soft)}
 .btn-red{background:var(--red)}
 .pill{background:var(--rose)}
-.linkbtn{color:var(--primary);text-decoration-color:rgba(196,41,95,.4)}
-input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(114,2,148,.13)}
+.linkbtn{color:var(--primary);text-decoration-color:rgba(180,80,149,.4)}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(61,47,134,.13)}
 input[type=radio],input[type=checkbox]{accent-color:var(--primary)}
 .opt.on{border-color:var(--primary);background:var(--primary-soft)}
 .opt.on:before{border-color:var(--primary);background:var(--primary)}
@@ -917,7 +917,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--primary)}
 .badge:before{opacity:.9}
 /* ขั้นตอน คิว ไทม์ไลน์ */
 .stepper li.done span{background:var(--primary);border-color:var(--primary)}
-.stepper li.cur span{background:var(--rose);border-color:var(--rose);box-shadow:0 0 0 4px rgba(196,41,95,.15)}
+.stepper li.cur span{background:var(--rose);border-color:var(--rose);box-shadow:0 0 0 4px rgba(180,80,149,.15)}
 .stepper li.done:before{background:var(--primary)}
 .q-item.is-new:before{background:var(--gold)}.q-item.is-over:before{background:var(--rose)}
 .timeline li:before{background:var(--rose)}
@@ -932,17 +932,17 @@ input[type=radio],input[type=checkbox]{accent-color:var(--primary)}
 .mode-btn.on{background:var(--primary-soft);border-color:var(--primary);color:var(--text);box-shadow:0 2px 0 var(--rose)}
 .mode-btn.on b{color:var(--primary-strong)}
 /* หน้าต่างหนังสือ */
-.modal-bar{background:linear-gradient(180deg,#ffffff,#fbf6fb);box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--gold)}
+.modal-bar{background:linear-gradient(180deg,#ffffff,#faf8fc);box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--gold)}
 :root[data-theme="dark"] .modal-bar{background:var(--surface)}
 .modal-bar .btn-outline:hover:not(:disabled){border-color:var(--rose);color:var(--primary);background:var(--rose-soft)}
 .modal-bar .badge{background:var(--primary-soft);color:var(--primary)}
 .modal-bar .btn-blue:hover:not(:disabled){background:var(--rose-soft)}
 .palette{background:rgba(72,10,90,.42)}
 .cfm{border-top-color:var(--rose)}
-.footer{background:linear-gradient(180deg,transparent,#f3e9f4);border-top:1px solid var(--line)}
+.footer{background:linear-gradient(180deg,transparent,#efecf5);border-top:1px solid var(--line)}
 :root[data-theme="dark"] .footer{background:transparent}
 .footer:before{background:linear-gradient(90deg,var(--primary),var(--rose),var(--gold));height:2px}
-input::placeholder,textarea::placeholder{color:#a897ae}
+input::placeholder,textarea::placeholder{color:#a29bb3}
 /* ===== ไอคอนชุด Premium Luxury (Ver.47): พื้นจาง · เส้นหลัก · จุดเด่นทอง ===== */
 .ic{--ic-acc:var(--gold);--ic-soft:.15}
 .ic .d{fill:currentColor;opacity:var(--ic-soft);stroke:none}
@@ -956,11 +956,11 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .badge .ic .d,.btn.sm .ic .d{opacity:.12}
 :root[data-theme="dark"] .ic{--ic-acc:var(--gold-hi)}
 
-/* ===== เหลืองทอง (Ver.49): ทองสว่างขึ้นและใช้มากขึ้น คู่กับม่วง #720294 ===== */
+/* ===== เหลืองทอง (Ver.49): ทองสว่างขึ้นและใช้มากขึ้น คู่กับม่วง #3d2f86 ===== */
 .nav button.on{border-image:linear-gradient(90deg,var(--primary),var(--rose) 60%,var(--gold)) 1}
 .nav button.on .nav-n,.wf-st.on .wf-n,.flow li:before,.fs-n,.lw-n{box-shadow:0 0 0 2px var(--gold-hi)}
 .hero:before{height:4px;background:linear-gradient(90deg,var(--primary),var(--rose) 45%,var(--gold) 75%,var(--gold-hi))}
-.hero h1{background:linear-gradient(90deg,var(--navy),var(--primary) 50%,var(--rose) 85%,#c98a00);-webkit-background-clip:text;background-clip:text}
+.hero h1{background:linear-gradient(90deg,var(--navy),var(--primary) 50%,var(--rose) 85%,#b8862a);-webkit-background-clip:text;background-clip:text}
 .card{border-top:2px solid var(--gold-soft)}
 .card:hover{border-top-color:var(--gold-hi)}
 .role-card:hover,button.role-card:hover{border-color:var(--gold)}
@@ -970,51 +970,51 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .btn-blue{background:var(--gold-soft);color:var(--navy);box-shadow:inset 0 0 0 1px rgba(224,169,27,.45)}
 .btn-blue:hover:not(:disabled){background:#f6e6b8}
 .btn-outline:hover:not(:disabled){border-color:var(--gold);color:var(--navy);background:var(--gold-soft)}
-.btn-primary{box-shadow:inset 0 0 0 1.5px rgba(247,216,0,.7),0 6px 14px -8px rgba(114,2,148,.7)}
-.pill,.tab-badge{background:var(--gold-grad);color:#720294}
+.btn-primary{box-shadow:inset 0 0 0 1.5px rgba(236,191,77,.7),0 6px 14px -8px rgba(61,47,134,.7)}
+.pill,.tab-badge{background:var(--gold-grad);color:#3d2f86}
 .eyebrow{color:var(--gold-ink)}
 .q-item.is-new:before{background:var(--gold)}
 .titem.on{box-shadow:inset 3px 0 0 var(--gold)}
 .timeline li:before{background:var(--gold);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--gold-hi)}
 .act-dot{background:var(--gold)}
-.stepper li.cur span{background:var(--gold-grad);border-color:var(--gold);color:#720294;box-shadow:0 0 0 4px rgba(247,216,0,.28)}
+.stepper li.cur span{background:var(--gold-grad);border-color:var(--gold);color:#3d2f86;box-shadow:0 0 0 4px rgba(236,191,77,.28)}
 .ap-step.cur{border-color:var(--gold);background:var(--gold-soft)}
-.ap-step.cur .ap-n{background:var(--gold-grad);color:#720294}
+.ap-step.cur .ap-n{background:var(--gold-grad);color:#3d2f86}
 .modal-bar{box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--gold-hi)}
 .auth:before{height:4px;background:linear-gradient(90deg,var(--primary),var(--rose) 50%,var(--gold) 80%,var(--gold-hi))}
 .footer:before{background:var(--gold-grad);height:2px;width:72px}
 .ic{--ic-acc:#b8892a}
 .top .ic,.btn-primary .ic,.btn-red .ic,.btn-green .ic,.btn-dark .ic,.toast .ic{--ic-acc:var(--gold-hi)}
 .role-icon{color:var(--gold-hi)}
-::selection{background:rgba(247,216,0,.45)}
+::selection{background:rgba(236,191,77,.45)}
 
-/* ===== มัลเบอร์รี #4c0120 (Ver.51 แทนสีดำของ Ver.50): ดำเป็นโครง (หัวเว็บ แถบเมนู แถบหนังสือ ท้ายเว็บ ปุ่มสีเข้ม) · เหลืองทองเป็นเส้นและจุดเด่น · ม่วง #720294 / ชมพูแดงเป็นสีหลัก ===== */
-.top:before{background:radial-gradient(520px 200px at 92% -30%,rgba(247,216,0,.2),transparent 70%),radial-gradient(560px 230px at 75% 150%,rgba(196,41,95,.3),transparent 70%)}
-.brand-logo{box-shadow:0 0 0 2px var(--gold-hi),0 0 0 4.5px var(--black),0 0 0 6.5px var(--gold),0 10px 24px -8px rgba(76,1,32,.6)}
-.seg{background:rgba(255,255,255,.05);border-color:rgba(247,216,0,.45)}
+/* ===== มัลเบอร์รี #241d4f (Ver.51 แทนสีดำของ Ver.50): ดำเป็นโครง (หัวเว็บ แถบเมนู แถบหนังสือ ท้ายเว็บ ปุ่มสีเข้ม) · เหลืองทองเป็นเส้นและจุดเด่น · ม่วง #3d2f86 / ชมพูแดงเป็นสีหลัก ===== */
+.top:before{background:radial-gradient(520px 200px at 92% -30%,rgba(236,191,77,.2),transparent 70%),radial-gradient(560px 230px at 75% 150%,rgba(180,80,149,.3),transparent 70%)}
+.brand-logo{box-shadow:0 0 0 2px var(--gold-hi),0 0 0 4.5px var(--black),0 0 0 6.5px var(--gold),0 10px 24px -8px rgba(36,29,79,.6)}
+.seg{background:rgba(255,255,255,.05);border-color:rgba(236,191,77,.45)}
 .seg button.on{background:var(--gold-grad);color:var(--black)}
-.seg-search kbd{border-color:rgba(247,216,0,.5);color:var(--gold-hi)}
+.seg-search kbd{border-color:rgba(236,191,77,.5);color:var(--gold-hi)}
 /* แถบเมนูดำ เมนูที่เลือกเหลืองทอง */
-.navbar{background:var(--black);border-bottom:1px solid #6a1734;box-shadow:0 10px 22px -16px rgba(76,1,32,.7);backdrop-filter:none}
-.nav button{color:#f3d6e0}
+.navbar{background:var(--black);border-bottom:1px solid #3a3170;box-shadow:0 10px 22px -16px rgba(36,29,79,.7);backdrop-filter:none}
+.nav button{color:#ded8f0}
 .nav button:hover{color:#fff}
 .nav button .ic{--ic-acc:var(--gold-hi)}
 .nav button.on{color:var(--gold-hi);border-image:var(--gold-grad) 1}
 .nav button.on .ic{stroke:var(--gold-hi)}
 .nav button.on .ic .d{fill:var(--gold-hi);opacity:.2}
-.nav-n{border-color:#9a4a66;color:#f3d6e0}
+.nav-n{border-color:#6f66a8;color:#ded8f0}
 .nav button.on .nav-n{background:var(--gold-grad);color:var(--black);box-shadow:none}
-.nav .badge{background:rgba(196,41,95,.28);color:#ffb6cd}
-.nav-sep{background:#6a1734}
+.nav .badge{background:rgba(180,80,149,.28);color:#f5c3b9}
+.nav-sep{background:#3a3170}
 /* ไอคอนบทบาท: แผ่นดำไล่ม่วง ขอบเหลืองทอง */
-.role-icon{background:linear-gradient(145deg,var(--black) 0%,#5f0a3c 42%,#720294 100%)!important;box-shadow:inset 0 0 0 1px rgba(247,216,0,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(76,1,32,.55)}
-.role-icon .ic{stroke:var(--gold-hi);--ic-acc:#ff9cbd}
+.role-icon{background:linear-gradient(145deg,var(--black) 0%,#3b2c72 42%,#3d2f86 100%)!important;box-shadow:inset 0 0 0 1px rgba(236,191,77,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(36,29,79,.55)}
+.role-icon .ic{stroke:var(--gold-hi);--ic-acc:#f6c9a0}
 .role-icon .ic .d{fill:var(--gold-hi);opacity:.22}
-button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(247,216,0,.8),0 0 0 3px var(--surface),0 0 0 5px var(--gold-hi),0 16px 26px -10px rgba(114,2,148,.55)}
+button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(236,191,77,.8),0 0 0 3px var(--surface),0 0 0 5px var(--gold-hi),0 16px 26px -10px rgba(61,47,134,.55)}
 /* ปุ่มดำตัวอักษรเหลืองทอง */
-.btn-dark{background:var(--black);color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(247,216,0,.45)}
-.btn-dark:hover:not(:disabled){background:#5e0a2f}
-.btn-dark .ic{stroke:var(--gold-hi);--ic-acc:#ff9cbd}
+.btn-dark{background:var(--black);color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(236,191,77,.45)}
+.btn-dark:hover:not(:disabled){background:#2f2763}
+.btn-dark .ic{stroke:var(--gold-hi);--ic-acc:#f6c9a0}
 /* เส้นบนสุดของกล่องหัวหน้าและกล่องสรุป */
 .hero:before{background:linear-gradient(90deg,var(--black),var(--primary) 30%,var(--rose) 60%,var(--gold) 82%,var(--gold-hi))}
 .ledger,.wflow{border-top-color:var(--black)}
@@ -1022,20 +1022,20 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(247,216,0,.8),
 /* แถบหัวหนังสือดำ */
 .modal-bar{background:var(--black);color:#f3eef5;box-shadow:0 3px 0 -1px var(--gold-hi)}
 .modal-bar b,.modal-bar strong{color:#fff}
-.modal-bar .muted{color:#ecccd7}
-.modal-bar .btn-outline{background:transparent;border-color:rgba(247,216,0,.45);color:#fff}
-.modal-bar .btn-outline:hover:not(:disabled){border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(247,216,0,.08)}
-.modal-bar .badge{background:rgba(247,216,0,.15);color:var(--gold-hi)}
+.modal-bar .muted{color:#d6d0ea}
+.modal-bar .btn-outline{background:transparent;border-color:rgba(236,191,77,.45);color:#fff}
+.modal-bar .btn-outline:hover:not(:disabled){border-color:var(--gold-hi);color:var(--gold-hi);background:rgba(236,191,77,.08)}
+.modal-bar .badge{background:rgba(236,191,77,.15);color:var(--gold-hi)}
 .modal-bar .btn-blue{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
-.modal-bar .btn-blue:hover:not(:disabled){background:rgba(247,216,0,.12)}
+.modal-bar .btn-blue:hover:not(:disabled){background:rgba(236,191,77,.12)}
 .modal-bar .btn-dark{background:var(--gold-grad);color:var(--black);box-shadow:none}
 .modal-bar .btn-dark .ic{stroke:var(--black)}
-.toast{background:var(--black);color:#fff;box-shadow:0 0 0 1px rgba(247,216,0,.45),var(--shadow)}
+.toast{background:var(--black);color:#fff;box-shadow:0 0 0 1px rgba(236,191,77,.45),var(--shadow)}
 /* ท้ายเว็บดำ */
-.footer{background:var(--black);color:#ecccd7;border-top:3px solid var(--gold)}
+.footer{background:var(--black);color:#d6d0ea;border-top:3px solid var(--gold)}
 .footer a{color:var(--gold-hi)}
 
-/* ===== เหลือง (Ver.53–54): สีเหลืองเรียบสองเฉด #f7d800 (สว่าง) และ #f7b800 (เข้ม) ไม่ไล่เงา ===== */
+/* ===== เหลือง (Ver.53–54): สีเหลืองเรียบสองเฉด #ecbf4d (สว่าง) และ #d4a63c (เข้ม) ไม่ไล่เงา ===== */
 /* หนังสือรับซ้ำ (Ver.55) */
 .dup-box{display:grid;gap:10px}
 .dup-grp{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;color:var(--text)}
@@ -1049,9 +1049,13 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(247,216,0,.8),
 .tr-st{border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;padding:4px 10px;border-radius:999px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .tr-st b{font-weight:700;color:var(--muted)}
 .tr-st:hover{border-color:var(--primary)}
-.tr-st.on{background:#720294;border-color:#720294;color:#fff}.tr-st.on b{color:var(--gold-hi)}
+.tr-st.on{background:#3d2f86;border-color:#3d2f86;color:#fff}.tr-st.on b{color:var(--gold-hi)}
 .tr-b.st-names{background:var(--danger-bg);color:var(--danger-fg)}
 .tr-b.st-check{background:var(--warn-bg);color:var(--warn-fg)}
 .tr-b.st-letter{background:var(--info-bg);color:var(--info-fg)}
 .tr-b.st-outno{background:var(--gold-soft);color:var(--gold-ink)}
 .tr-b.st-sent{background:var(--ok-bg);color:var(--ok-fg)}
+/* ===== ธีมสนธยา หรูหรา ทางการ (Ver.57): ครามเข้มเป็นโครง · ทอง #ecbf4d เป็นเส้นและจุดเด่น · เส้นไล่ห้าสี คราม › ม่วง › พลัม › ปะการัง › ทอง ===== */
+.hero:before,.auth:before{background:linear-gradient(90deg,#5144a2,#774f93 25%,#b45095 50%,#ea7d6d 75%,#ecbf4d)}
+.footer:before{background:linear-gradient(90deg,#5144a2,#b45095,#ea7d6d,#ecbf4d)}
+.q-item.is-new:before{background:#ea7d6d}
