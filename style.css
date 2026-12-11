@@ -7,13 +7,13 @@
   --navy:#720294;--navy-2:#720294;--navy-ink:#fff7fb;--navy-muted:#f0d6f5;
   --primary:#8417a8;--primary-ink:#fffaff;--primary-soft:rgba(114,2,148,.075);--primary-strong:#720294;
   --rose:#c4295f;--rose-strong:#a51d4d;--rose-soft:#fbe9f0;
-  --gold:#c49a45;--gold-ink:#8a651a;--gold-soft:#faf2e0;--gold-hi:#ecd28f;
+  --gold:#e0a91b;--gold-ink:#8a6400;--gold-soft:#fff6d6;--gold-hi:#ffd54a;--gold-grad:linear-gradient(180deg,#ffe48a 0%,#f7c531 45%,#dfa112 100%);
   --lux-grad:linear-gradient(135deg,#720294 0%,#951aa6 50%,#c4295f 100%);
   --lux-grad-dark:linear-gradient(120deg,#720294 0%,#7e079a 40%,#9a0f86 72%,#b3205f 100%);
-  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#b8892c;--pink:#c4295f;
+  --red:#b4233f;--green:#4c7a46;--blue:#5b5f9e;--yellow:#e0a91b;--pink:#c4295f;
   --bg:#f6f1f7;--surface:#ffffff;--surface2:#fbf7fc;--line:#eadfee;--line-2:#f3ecf5;--field:#d8c7df;--outline:#c6b0d0;
   --text:#2b2430;--muted:#6f6177;--ink-bg:#720294;--ink-fg:#fff7fb;--ring:rgba(196,41,95,.38);
-  --ok-bg:#ecf4ea;--ok-fg:#3f6b39;--warn-bg:#fbf1dc;--warn-fg:#7a5810;--danger-bg:#fbe7ec;--danger-fg:#a01f45;--info-bg:#f2e9f7;--info-fg:#720294;--neutral-bg:#f1ecf3;--neutral-fg:#5c5063;
+  --ok-bg:#ecf4ea;--ok-fg:#3f6b39;--warn-bg:#fff4d1;--warn-fg:#7a5600;--danger-bg:#fbe7ec;--danger-fg:#a01f45;--info-bg:#f2e9f7;--info-fg:#720294;--neutral-bg:#f1ecf3;--neutral-fg:#5c5063;
   --shadow:0 24px 50px -20px rgba(114,2,148,.26),0 2px 6px rgba(60,20,70,.06);--shadow-sm:0 1px 2px rgba(60,20,70,.05),0 8px 22px -12px rgba(114,2,148,.16);
   --r-lg:14px;--r:10px;--r-sm:7px;
   --f-head:"Noto Serif Thai","Sarabun","IBM Plex Sans Thai",serif;
@@ -850,18 +850,18 @@ body{background:radial-gradient(1200px 520px at 100% -10%,rgba(196,41,95,.07),tr
 /* ส่วนหัว: ม่วงเข้มไล่ชมพูแดง เส้นทองคู่ */
 .top{background:var(--lux-grad-dark);color:var(--navy-ink);border-top:0;position:relative;overflow:hidden}
 .top:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 220px at 85% -40%,rgba(236,210,143,.22),transparent 70%),radial-gradient(500px 200px at 10% 140%,rgba(196,41,95,.25),transparent 70%);pointer-events:none}
-.top:after{height:5px;background:linear-gradient(90deg,#9c7429,var(--gold-hi) 30%,#fff4cf 50%,var(--gold-hi) 70%,#9c7429);-webkit-mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);opacity:1}
+.top:after{height:5px;background:linear-gradient(90deg,#c98a00,var(--gold-hi) 30%,#fff3b8 50%,var(--gold-hi) 70%,#c98a00);-webkit-mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);mask:linear-gradient(#000 0 1.5px,transparent 1.5px 3.5px,#000 3.5px 5px);opacity:1}
 .topin{position:relative}
 .brand-unit{color:#fff}
 .brand-th{color:#fff;border-bottom-color:rgba(236,210,143,.4)}
 .brand-th:hover{border-bottom-color:var(--gold-hi)}
 .brand-dept{color:var(--gold-hi);letter-spacing:.06em}
 .brand-en{color:var(--navy-muted)}
-.brand-logo{background:#fff;box-shadow:0 0 0 1.5px var(--gold-hi),0 0 0 4px rgba(255,255,255,.92),0 0 0 5.5px rgba(196,154,69,.85),0 10px 24px -8px rgba(0,0,0,.5)}
+.brand-logo{background:#fff;box-shadow:0 0 0 1.5px var(--gold-hi),0 0 0 4px rgba(255,255,255,.92),0 0 0 6px var(--gold),0 10px 24px -8px rgba(0,0,0,.5)}
 .seg{background:rgba(255,255,255,.08);border:1px solid rgba(236,210,143,.35);box-shadow:none;backdrop-filter:blur(6px)}
 .seg button,.seg .seg-search,.seg .who{color:#fff}
 .seg button:hover{background:rgba(255,255,255,.12);color:#fff}
-.seg button.on{background:linear-gradient(180deg,var(--gold-hi),#c9a04b);color:#720294}
+.seg button.on{background:var(--gold-grad);color:#720294}
 .seg .who{border-right-color:rgba(236,210,143,.3)}
 .seg-search kbd{border-color:rgba(236,210,143,.4);color:var(--gold-hi)}
 .sync{background:rgba(255,255,255,.12);color:#fff}
@@ -877,7 +877,7 @@ body{background:radial-gradient(1200px 520px at 100% -10%,rgba(196,41,95,.07),tr
 /* ไอคอน: เส้นไล่สีม่วง→ชมพูแดง */
 h2 .ic,h3 .ic,.gs-item .ic,.queue-empty .ic{stroke:url(#lux-ic)}
 /* ไอคอนบทบาท/ทางลัด: แผ่นอัญมณีม่วง ขอบทอง ไอคอนทอง */
-.role-icon{width:56px;aspect-ratio:1;border-radius:16px!important;background:var(--lux-grad)!important;color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(255,236,190,.55),0 0 0 3px var(--surface),0 0 0 4.5px rgba(196,154,69,.7),0 12px 22px -10px rgba(114,2,148,.6);position:relative;overflow:hidden}
+.role-icon{width:56px;aspect-ratio:1;border-radius:16px!important;background:var(--lux-grad)!important;color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(255,236,190,.55),0 0 0 3px var(--surface),0 0 0 5px var(--gold),0 12px 22px -10px rgba(114,2,148,.6);position:relative;overflow:hidden}
 .role-icon:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.35),transparent 42%);pointer-events:none}
 .role-icon .ic{width:27px;height:27px;stroke:var(--gold-hi);stroke-width:1.7;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .action-card .role-icon{width:50px}
@@ -903,7 +903,8 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(255,236,190,.7
 .btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#720294,#82109b 50%,#a91f55);filter:none}
 :root[data-theme="dark"] .btn-primary{color:#fff}
 .btn-blue{background:var(--primary-soft);color:var(--primary)}.btn-blue:hover:not(:disabled){background:var(--info-bg)}
-.btn-yellow{background:linear-gradient(180deg,#d9b462,#b8892f);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,240,200,.4)}
+.btn-yellow{background:var(--gold-grad);color:#720294;box-shadow:inset 0 0 0 1px rgba(255,250,220,.6),0 6px 14px -8px rgba(201,138,0,.8)}
+.btn-yellow:hover:not(:disabled){filter:brightness(1.05) saturate(1.1)}
 .btn-outline:hover:not(:disabled){border-color:var(--rose);color:var(--primary);background:var(--rose-soft)}
 .btn-red{background:var(--red)}
 .pill{background:var(--rose)}
@@ -954,3 +955,35 @@ h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
 .role-icon .ic .d{fill:var(--gold-hi)}
 .badge .ic .d,.btn.sm .ic .d{opacity:.12}
 :root[data-theme="dark"] .ic{--ic-acc:var(--gold-hi)}
+
+/* ===== เหลืองทอง (Ver.49): ทองสว่างขึ้นและใช้มากขึ้น คู่กับม่วง #720294 ===== */
+.nav button.on{border-image:linear-gradient(90deg,var(--primary),var(--rose) 60%,var(--gold)) 1}
+.nav button.on .nav-n,.wf-st.on .wf-n,.flow li:before,.fs-n,.lw-n{box-shadow:0 0 0 2px var(--gold-hi)}
+.hero:before{height:4px;background:linear-gradient(90deg,var(--primary),var(--rose) 45%,var(--gold) 75%,var(--gold-hi))}
+.hero h1{background:linear-gradient(90deg,var(--navy),var(--primary) 50%,var(--rose) 85%,#c98a00);-webkit-background-clip:text;background-clip:text}
+.card{border-top:2px solid var(--gold-soft)}
+.card:hover{border-top-color:var(--gold-hi)}
+.role-card:hover,button.role-card:hover{border-color:var(--gold)}
+.lc:before{background:var(--gold-grad);height:4px;width:36px}
+.ledger,.wflow{border-top:3px solid var(--gold)}
+.lc-num .unit,.wf-num small{color:var(--gold-ink)}
+.btn-blue{background:var(--gold-soft);color:var(--navy);box-shadow:inset 0 0 0 1px rgba(224,169,27,.45)}
+.btn-blue:hover:not(:disabled){background:#ffeeb3}
+.btn-outline:hover:not(:disabled){border-color:var(--gold);color:var(--navy);background:var(--gold-soft)}
+.btn-primary{box-shadow:inset 0 0 0 1.5px rgba(255,213,74,.7),0 6px 14px -8px rgba(114,2,148,.7)}
+.pill,.tab-badge{background:var(--gold-grad);color:#720294}
+.eyebrow{color:var(--gold-ink)}
+.q-item.is-new:before{background:var(--gold)}
+.titem.on{box-shadow:inset 3px 0 0 var(--gold)}
+.timeline li:before{background:var(--gold);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--gold-hi)}
+.act-dot{background:var(--gold)}
+.stepper li.cur span{background:var(--gold-grad);border-color:var(--gold);color:#720294;box-shadow:0 0 0 4px rgba(255,213,74,.28)}
+.ap-step.cur{border-color:var(--gold);background:var(--gold-soft)}
+.ap-step.cur .ap-n{background:var(--gold-grad);color:#720294}
+.modal-bar{box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--gold-hi)}
+.auth:before{height:4px;background:linear-gradient(90deg,var(--primary),var(--rose) 50%,var(--gold) 80%,var(--gold-hi))}
+.footer:before{background:var(--gold-grad);height:2px;width:72px}
+.ic{--ic-acc:#d99a00}
+.top .ic,.btn-primary .ic,.btn-red .ic,.btn-green .ic,.btn-dark .ic,.toast .ic{--ic-acc:var(--gold-hi)}
+.role-icon{color:var(--gold-hi)}
+::selection{background:rgba(255,213,74,.45)}
