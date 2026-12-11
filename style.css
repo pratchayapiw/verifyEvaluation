@@ -942,3 +942,15 @@ input[type=radio],input[type=checkbox]{accent-color:var(--primary)}
 :root[data-theme="dark"] .footer{background:transparent}
 .footer:before{background:linear-gradient(90deg,var(--primary),var(--rose),var(--gold));height:2px}
 input::placeholder,textarea::placeholder{color:#a897ae}
+/* ===== ไอคอนชุด Premium Luxury (Ver.47): พื้นจาง · เส้นหลัก · จุดเด่นทอง ===== */
+.ic{--ic-acc:var(--gold);--ic-soft:.15}
+.ic .d{fill:currentColor;opacity:var(--ic-soft);stroke:none}
+.ic .a{stroke:var(--ic-acc)}
+.ic .af{fill:var(--ic-acc);stroke:none}
+h2 .ic .d,h3 .ic .d,.nav button.on .ic .d{fill:var(--rose);opacity:.13}
+.top .ic,.btn-primary .ic,.btn-red .ic,.btn-green .ic,.btn-dark .ic,.toast .ic,.seg button.on .ic{--ic-acc:var(--gold-hi);--ic-soft:.22}
+.seg button.on .ic{--ic-acc:var(--rose-strong)}
+.role-icon .ic{--ic-acc:#fff;--ic-soft:.2}
+.role-icon .ic .d{fill:var(--gold-hi)}
+.badge .ic .d,.btn.sm .ic .d{opacity:.12}
+:root[data-theme="dark"] .ic{--ic-acc:var(--gold-hi)}
