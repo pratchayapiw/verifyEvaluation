@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.57', at: '11/12/2569 20:12' };
+const APP_VERSION = { no: 'Ver.58', at: '15/12/2569 12:35' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -1191,7 +1191,7 @@ function vOutgoing() {
   const waitLetter = R.filter(r => r.status === 'done' && !r.outNo).length, waitSend = R.filter(r => r.outNo && r.status !== 'replied').length, sent = R.filter(r => r.status === 'replied').length;
   return `<div class="pagehead"><h1>หนังสือส่งออกตรวจสอบวุฒิ</h1><p class="muted">ขั้นตอนที่ 3 · สร้างหนังสือแจ้งผล ออกเลขหนังสือส่ง และบันทึกการส่งถึงหน่วยงาน</p></div>
   <div class="ledger">${stat('รอสร้างหนังสือตอบ', waitLetter, 'ฉบับ', 'var(--yellow)')}${stat('ออกเลขแล้ว รอส่ง', waitSend, 'ฉบับ', 'var(--blue)')}${stat('ส่งแล้ว', sent, 'ฉบับ', 'var(--green)')}</div>
-  <p class="notice ${outLeft() <= 5 ? 'warn' : 'info'}" style="margin:0">เลขที่หนังสือส่ง: กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการในหนังสือแต่ละฉบับ (วันที่ออกเลขขึ้นให้อัตโนมัติ) · ช่วงที่จัดสรร ${S.settings.docPrefix}${S.settings.outFrom}–${S.settings.outTo} เลขถัดไป ${Math.max(S.settings.nextOut, S.settings.outFrom)} เหลือ ${outLeft()} เลข <button type="button" class="linkbtn" data-act="gosettings" data-v="letter">ตั้งค่าช่วงเลข</button></p>
+  <p class="notice info" style="margin:0">เลขที่หนังสือส่ง: เจ้าหน้าที่กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการในหนังสือแต่ละฉบับเอง (วันที่ออกเลขขึ้นให้อัตโนมัติ แก้ได้)</p>
   <div class="card"><h2>ทะเบียนหนังสือส่ง</h2><div class="tablewrap"><table><thead><tr><th>เลขรับ</th><th>หน่วยงาน</th><th>สรุปผล</th><th>เลขหนังสือส่ง</th><th>วันที่ส่ง</th><th>สถานะ</th><th></th></tr></thead><tbody>
   ${R.map(r => { const pend = !r.persons.length || r.persons.some(unconf); return `<tr><td><b>${regLbl(r)}</b></td><td>${esc(r.agency)}<div class="sub">อ้างถึง ${esc(r.docNo)}</div></td><td>${resultSummary(r)}</td><td>${r.outNo ? esc(S.settings.docPrefix + r.outNo) : '<span class="muted">—</span>'}</td><td>${r.sentDate ? fmtBE(r.sentDate) : '<span class="muted">—</span>'}</td><td>${statusBadge(r)}${certChip(r)}</td>
   <td class="tdact">${pend || (r.status !== 'replied' && incompleteOf(r).length) ? `<button type="button" class="btn btn-outline sm" data-act="openverify" data-id="${r.id}">${pend ? 'ตรวจให้ครบก่อน' : 'ข้อมูลยังไม่ครบ'}</button>` : `<button type="button" class="btn btn-outline sm" data-act="letter" data-id="${r.id}">📝 ${r.outNo ? 'ดูหนังสือ' : 'สร้างหนังสือ'}</button>`}${r.outNo && r.status !== 'replied' ? ` <button type="button" class="btn btn-green sm" data-act="sent" data-id="${r.id}">บันทึกส่งแล้ว</button>` : ''}</td></tr>`; }).join('')}
@@ -1608,7 +1608,6 @@ function vSettings() {
     <label class="chk"><input type="checkbox" data-ch="certset" data-f="routeAdmin" ${routeOn() ? 'checked' : ''}> หนังสือออนไลน์: งานวัดผลส่งให้ธุรการลงเลขรับในระบบ → ธุรการส่งกลับ (พิมพ์หนังสือพร้อมตรารับเสนอตามปกติ) → งานวัดผลรับคืนเมื่อผู้อำนวยการทราบ แล้วจึงตรวจสอบ</label>
     <div><label for="st-clerkemail">อีเมลบัญชีเจ้าหน้าที่ธุรการ (ใช้เข้าสู่ระบบและรับแจ้งเตือน)</label><input id="st-clerkemail" type="email" data-ch="certset" data-f="clerkEmail" value="${esc(S.settings.clerkEmail || '')}" placeholder="saraban@school.ac.th"></div>
     <p class="muted small" style="margin:0">บัญชีธุรการต้องเป็นบัญชีเจ้าหน้าที่ (สมัครแล้วกด "ตั้งเป็นเจ้าหน้าที่") · เฉพาะบัญชีนี้เห็นช่องลงเลขรับ และได้รับอีเมลแจ้งเตือน (เมื่อตั้งค่าบริการส่งอีเมลแล้ว) · เว้นว่าง = เจ้าหน้าที่ทุกคนลงรับได้</p></div>
-  <div class="span2 range-box"><b>ช่วงเลขหนังสือส่งที่ได้รับจัดสรรจากงานธุรการ</b><div class="grid g3"><div><label for="st-outFrom">ตั้งแต่เลขที่</label><input id="st-outFrom" inputmode="numeric" value="${st.outFrom}"></div><div><label for="st-outTo">ถึงเลขที่</label><input id="st-outTo" inputmode="numeric" value="${st.outTo}"></div><div><label for="st-nextOut">เลขถัดไปที่จะใช้</label><input id="st-nextOut" inputmode="numeric" value="${Math.max(st.nextOut, st.outFrom)}"></div></div><p class="muted small" style="margin:0">เหลือ ${outLeft()} เลข · เลขถัดไป: ที่ ${esc(st.docPrefix)}${Math.max(st.nextOut, st.outFrom)}${st.outNoYear ? '/' + beYear() : ''}</p></div>
   <div><label for="st-slaDays">กำหนดตอบหนังสือภายใน (วัน)</label><input id="st-slaDays" type="number" min="1" max="60" value="${slaDays()}"><p class="muted small" style="margin:6px 0 0">ใช้แจ้งเตือนหนังสือที่ใกล้หรือเกินกำหนด</p></div>
   <div><label for="st-dbFromYear">ฐานข้อมูลผู้สำเร็จการศึกษามีตั้งแต่ปีที่จบ (พ.ศ.)</label><input id="st-dbFromYear" inputmode="numeric" value="${dbFromYear()}"><p class="muted small" style="margin:6px 0 0">ผู้ที่จบก่อนปีนี้และไม่พบในฐานข้อมูล ระบบจะให้เจ้าหน้าที่ตรวจสอบเอง</p></div>
   <div class="stack" style="gap:12px;align-content:end"><label class="row" style="margin:0;gap:10px;font-weight:600;align-self:end"><span class="switch"><input type="checkbox" id="st-thaiNum" ${st.thaiNum !== false ? 'checked' : ''}><span class="slider"></span></span>ใช้เลขไทยในหนังสือราชการ</label><label class="row" style="margin:0;gap:10px;font-weight:600;align-self:end"><span class="switch"><input type="checkbox" id="st-letterGpa" ${st.letterGpa !== false ? 'checked' : ''}><span class="slider"></span></span>แสดงเกรดเฉลี่ยในหนังสือตอบ (ค่าเริ่มต้น)</label></div>
@@ -1888,9 +1887,9 @@ function signEditor(r) {
   const dis = lock ? 'disabled' : '';
   return `<div class="card encl-editor sign-editor"><div class="between wrap"><h3>✍️ ผู้ลงนามและรายละเอียดในหนังสือ</h3>${lock ? '<span class="muted small">ส่งหนังสือแล้ว แก้ไขไม่ได้</span>' : ''}</div>
   <div class="sign-row out-box"><span class="sign-lab">เลขที่และวันที่หนังสือส่ง</span>
-    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px" data-in="outnotype"><span class="muted">ลงวันที่</span><input type="date" class="inl" id="out-date-in" aria-label="วันที่ออกเลขหนังสือส่ง" value="${esc(r.outDate || todayISO())}" data-ch="outdatetouch"><button type="button" class="btn ${r.outNo ? 'btn-outline' : 'btn-primary'} sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไข' : 'บันทึก'}</button>${!r.outNo && outLeft() ? `<button type="button" class="linkbtn" data-act="issue" data-id="${r.id}">หรือใช้เลขถัดไป ${esc(S.settings.docPrefix)}${Math.max(S.settings.nextOut, S.settings.outFrom)}</button>` : ''}</div>
+    <div class="row out-no-row"><span class="muted">ที่ ${esc(S.settings.docPrefix)}</span><input class="inl" id="out-no-in" inputmode="numeric" aria-label="เลขที่หนังสือส่ง" placeholder="เลขจากธุรการ" value="${esc(outSeqOf(r) ? (outYearOn(r) ? outSeqOf(r).n + '/' + outSeqOf(r).y : outSeqOf(r).n) : '')}" style="width:120px" data-in="outnotype"><span class="muted">ลงวันที่</span><input type="date" class="inl" id="out-date-in" aria-label="วันที่ออกเลขหนังสือส่ง" value="${esc(r.outDate || todayISO())}" data-ch="outdatetouch"><button type="button" class="btn ${r.outNo ? 'btn-outline' : 'btn-primary'} sm" data-act="outnosave" data-id="${r.id}">${r.outNo ? 'แก้ไข' : 'บันทึก'}</button></div>
     <span class="muted small">${r.outNo ? `ออกเลขแล้ว ที่ ${esc(S.settings.docPrefix + r.outNo)} ลงวันที่ ${fmtLong(r.outDate)} · แก้เลขที่หรือวันที่แล้วกด "แก้ไข" ระบบบันทึกประวัติไว้` : 'กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการ วันที่ขึ้นเป็นวันนี้ให้ (แก้ได้) และใช้เป็นวันที่ในหนังสือ'}</span>
-    <label class="chk"><input type="checkbox" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. ท้ายเลข (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : Math.max(S.settings.nextOut || 0, S.settings.outFrom || 0) || '121')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label>
+    <label class="chk"><input type="checkbox" data-ch="routyear" ${outYearOn(r) ? 'checked' : ''} ${dis}> ใส่ปี พ.ศ. ท้ายเลข (ที่ ${esc(S.settings.docPrefix)}${esc(outSeqOf(r) ? outSeqOf(r).n : 'เลขที่')}/${outSeqOf(r) ? outSeqOf(r).y : beYear()})</label>
     <label class="chk"><input type="checkbox" data-ch="rdatemy" ${dateMode(r) === 'monthyear' ? 'checked' : ''} ${dis}> เว้นวันที่ ใส่เฉพาะเดือนและปี (${esc(letterMonthYear(r))}) สำหรับเขียนวันที่ด้วยปากกา</label></div>
   <div class="sign-row"><span class="sign-lab">ลงนามหนังสือ (คนเดียว)</span>
     ${Object.entries(MAIN_MODES).map(([k, m]) => `<label class="chk"><input type="radio" name="sg-main" value="${k}" data-ch="rsign" data-f="main" ${mainMode(sg) === k ? 'checked' : ''} ${dis}> ${m.label}</label>`).join('')}</div>
@@ -2099,17 +2098,14 @@ function setOutNo(r) {
   r.outSeq = q.n; r.outYear = q.y;
   r.outNo = outYearOn(r) ? `${q.n}/${q.y}` : String(q.n);
 }
-const outLeft = () => { const st = S.settings; return Math.max(0, st.outTo - Math.max(st.nextOut, st.outFrom) + 1); };
 /* ออกเลขหนังสือส่งจากช่วงที่งานธุรการจัดสรร คืนค่า false ถ้าเลขหมดช่วง */
+/* เลขที่หนังสือส่ง: เจ้าหน้าที่กรอกเองจากทะเบียนหนังสือส่งของงานธุรการ (ไม่มีการจัดสรรช่วงเลขในระบบ) · ยังไม่กรอกเลข = ส่งไม่ได้ */
 function issueNumber(r) {
   if (r.outNo) return true;
-  const st = S.settings;
-  if (st.nextOut < st.outFrom) st.nextOut = st.outFrom;
-  if (st.nextOut > st.outTo) { toast(`เลขหนังสือส่งช่วง ${st.outFrom}–${st.outTo} ใช้ครบแล้ว กำหนดช่วงใหม่ที่ ⚙️ ตั้งค่า`, 'err'); return false; }
-  r.outSeq = st.nextOut; r.outYear = beYear(); setOutNo(r); st.nextOut++;
-  r.outDate = todayISO();
-  addTL(r, `ออกเลขหนังสือส่ง ที่ ${r.outNo}`, true);
-  return true;
+  U.secOpen = Object.assign({}, U.secOpen, { detail: true });
+  toast('ยังไม่ได้ใส่เลขที่หนังสือส่ง กรอกเลขจากทะเบียนหนังสือส่งของงานธุรการที่หัวข้อ 1 "เลขที่และวันที่หนังสือส่ง" ก่อนส่ง', 'err');
+  setTimeout(() => { const el = $('#out-no-in'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 60);
+  return false;
 }
 
 /* ---------- ไลบรารีที่โหลดเมื่อใช้งาน ---------- */
@@ -2406,7 +2402,7 @@ function summaryLines(r) {
 /* เลขที่หนังสือของหน่วยงาน พร้อมชั้นความเร็ว เช่น อว 0652.17/540 (ด่วนที่สุด) */
 const refDocText = r => { const d = String(r.docNo || '').trim(), u = r.urgent || ''; return u && !d.includes(u) ? `${d} (${u})` : d; };
 function defaultMail(r) {
-  const st = S.settings, no = r.outNo ? st.docPrefix + r.outNo : '(ออกเลขเมื่อส่ง)';
+  const st = S.settings, no = r.outNo ? st.docPrefix + r.outNo : '(ยังไม่ได้ใส่เลขที่หนังสือส่ง)';
   return {
     to: r.email || '', cc: '',
     subject: `แจ้งผลการตรวจสอบวุฒิการศึกษา – ${st.school} ที่ ${no}`,
@@ -3726,14 +3722,12 @@ const ACT = {
     const dIn = ($('#out-date-in') || {}).value || '', oldDate = r.outDate, newDate = /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : todayISO();
     r.outSeq = n; r.outYear = y; if (m[2]) r.outYearOn = true; setOutNo(r);
     r.outDate = newDate; if (dateMode(r) === 'custom') r.dateMode = 'today'; delete r.dateMonth; delete r.dateYear;  /* วันที่ในหนังสือ = วันที่ออกเลข */
-    const st = S.settings; if (n >= (st.nextOut || 0) && n >= st.outFrom && n <= st.outTo) st.nextOut = n + 1;
     if (old === r.outNo && oldDate === r.outDate) return toast('เลขที่และวันที่เดิม ไม่มีการเปลี่ยนแปลง');
     addTL(r, old === r.outNo ? `แก้ไขวันที่ออกเลขหนังสือส่ง ที่ ${r.outNo} เป็น ${fmtLong(r.outDate)}` : old ? `แก้ไขเลขที่หนังสือส่ง จาก ${old} เป็น ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}` : `กำหนดเลขที่หนังสือส่ง ที่ ${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}`, true);
     save(); renderModal(); render();
-    if (r.status === 'replied') { snapshotPublic(r); await publishReply(r); save(); toast(`แก้เลขที่เป็น ${st.docPrefix}${r.outNo} แล้ว · ไฟล์ที่หน่วยงานดาวน์โหลดอัปเดตแล้ว (ฉบับที่ส่งทางอีเมลไปก่อนหน้ายังเป็นเลขเดิม)`); }
-    else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${st.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)} แล้ว`);
+    if (r.status === 'replied') { snapshotPublic(r); await publishReply(r); save(); toast(`แก้เลขที่เป็น ${S.settings.docPrefix}${r.outNo} แล้ว · ไฟล์ที่หน่วยงานดาวน์โหลดอัปเดตแล้ว (ฉบับที่ส่งทางอีเมลไปก่อนหน้ายังเป็นเลขเดิม)`); }
+    else toast(`${old ? 'แก้ไข' : 'บันทึก'}เลขที่หนังสือส่ง ${S.settings.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)} แล้ว`);
   },
-  issue: b => { const r = getReq(b.dataset.id), d = ($('#out-date-in') || {}).value || ''; if (!issueNumber(r)) return; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) r.outDate = d; if (dateMode(r) === 'custom') r.dateMode = 'today'; save(); renderModal(); render(); toast(`ออกเลขหนังสือส่ง ${S.settings.docPrefix}${r.outNo} ลงวันที่ ${fmtLong(r.outDate)}`); },
   sent: b => { const r = getReq(b.dataset.id); if (!markSent(r, 'other', {})) return; render(); toast('บันทึกการส่งหนังสือแล้ว'); },
   print: () => window.print(),
   padopen: b => { U.padRole = b.dataset.k; U.padDirty = false; render(); },
@@ -3787,7 +3781,7 @@ const ACT = {
       if (signMode(r) === 'esign') r.esign = { at: Date.now(), code: (r.esign && r.esign.code) || esignCode() };
       save();
       const no = st.docPrefix + r.outNo;
-      m.subject = m.subject.replace('(ออกเลขเมื่อส่ง)', no); m.body = m.body.replace('(ออกเลขเมื่อส่ง)', no);
+      m.subject = m.subject.replace('(ยังไม่ได้ใส่เลขที่หนังสือส่ง)', no); m.body = m.body.replace('(ยังไม่ได้ใส่เลขที่หนังสือส่ง)', no);
       const pdf = m.attach === false ? null : await blobToB64(await outPDF(r));
             await sendViaGAS({ to: m.to, cc: m.cc || '', subject: m.subject, text: m.body, replyTo: st.email || '', fromName: st.school, pdf, filename: pdfName(r) });
       markSent(r, 'email', { to: m.to }); U.panel = ''; render(); toast('ส่งอีเมลเรียบร้อยแล้ว');
@@ -4272,9 +4266,6 @@ const FORMS = {
     if ($('#st-dbFromYear')) st.dbFromYear = Math.min(2700, Math.max(2400, parseInt(thaiDigits($('#st-dbFromYear').value), 10) || 2562));
     st.thaiNum = $('#st-thaiNum').checked;
     st.letterGpa = $('#st-letterGpa').checked;
-    const of = parseInt($('#st-outFrom').value, 10), ot = parseInt($('#st-outTo').value, 10), nx = parseInt($('#st-nextOut').value, 10);
-    if (!(of > 0 && ot >= of)) return toast('ช่วงเลขหนังสือส่งไม่ถูกต้อง (เลขเริ่มต้องไม่มากกว่าเลขสุดท้าย)', 'err');
-    st.outFrom = of; st.outTo = ot; st.nextOut = nx >= of && nx <= ot + 1 ? nx : of;
     if ($('#st-inFrom')) {
       const inf = parseInt(thaiDigits($('#st-inFrom').value), 10) || 0, int = parseInt(thaiDigits($('#st-inTo').value), 10) || 0;
       if ((inf || int) && !(inf > 0 && int >= inf)) return toast('ช่วงเลขรับหนังสือเข้าไม่ถูกต้อง (เลขเริ่มต้องไม่มากกว่าเลขสุดท้าย)', 'err');
