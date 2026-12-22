@@ -1,18 +1,18 @@
 /* หน้าเมนู งานวัดและประเมินผลการศึกษา และคำร้อง ปพ.1 / ปพ.6 ของผู้ใช้ภายนอก (ต้องโหลดหลัง pp1.js) */
 (() => {
   const MENU = [
-    ['1.1', 'งานตรวจสอบคุณวุฒิ', '🔍', 'dash', 'home'],
-    ['1.2', 'งาน ปพ.1 กรณีชำรุด สูญหาย', '📄', 'pp1', 'pp1'],
-    ['1.3', 'งาน ปพ.6', '🎓', 'pp6', 'pp6']
+    ['งานตรวจสอบคุณวุฒิ', '🔍', 'dash', 'home'],
+    ['งาน ปพ.1 กรณีชำรุด สูญหาย', '📄', 'pp1', 'pp1'],
+    ['งาน ปพ.6', '🎓', 'pp6', 'pp6']
   ];
-  const card = ([no, title, icon], act, v, btn) => `<button type="button" class="card role-card" data-act="${act}" data-v="${v}"><div class="role-icon" style="background:rgba(77,159,255,.14)">${icon}</div><h2>${no} ${title}</h2><span class="btn ${act === 'go' ? 'btn-primary' : 'btn-blue'}">${btn}</span></button>`;
-  const head = (tag, text) => `<section class="hero"><span class="eyebrow">${tag}</span><h1 style="font-size:clamp(22px,3.4vw,30px)">1 งานวัดและประเมินผลการศึกษา</h1><p>${text}</p></section>`;
+  const card = ([title, icon], act, v, btn) => `<button type="button" class="card role-card" data-act="${act}" data-v="${v}"><div class="role-icon" style="background:rgba(77,159,255,.14)">${icon}</div><h2>${title}</h2><span class="btn ${act === 'go' ? 'btn-primary' : 'btn-blue'}">${btn}</span></button>`;
+  const head = (tag, text) => `<section class="hero"><span class="eyebrow">${tag}</span><h1 style="font-size:clamp(22px,3.4vw,30px)">งานวัดและประเมินผลการศึกษา</h1><p>${text}</p></section>`;
 
-  vHome = () => `<section class="hero home-hero"><span class="eyebrow">WNM · Educational Measurement and Evaluation</span><h1>1 งานวัดและประเมินผลการศึกษา</h1><p>งานทะเบียนและวัดผล กลุ่มบริหารวิชาการ ${esc(S.settings.school)}</p></section>
+  vHome = () => `<section class="hero home-hero"><span class="eyebrow">WNM · Educational Measurement and Evaluation</span><h1>งานวัดและประเมินผลการศึกษา</h1><p>งานทะเบียนและวัดผล กลุ่มบริหารวิชาการ ${esc(S.settings.school)}</p></section>
     <h2>เจ้าหน้าที่</h2>
-    <button type="button" class="card role-card" data-act="role" data-r="staff"><div class="role-icon" style="background:rgba(255,95,158,.14)">🧑‍💼</div><h2>กรุณาเข้าสู่ระบบก่อนใช้งาน</h2><p class="muted">${MENU.map(m => `${m[0]} ${m[1]}`).join(' · ')}</p><span class="btn btn-primary">เข้าสู่ระบบเจ้าหน้าที่</span></button>
+    <button type="button" class="card role-card" data-act="role" data-r="staff"><div class="role-icon" style="background:rgba(255,95,158,.14)">🧑‍💼</div><h2>กรุณาเข้าสู่ระบบก่อนใช้งาน</h2><p class="muted">${MENU.map(m => m[0]).join(' · ')}</p><span class="btn btn-primary">เข้าสู่ระบบเจ้าหน้าที่</span></button>
     <h2>บุคคลภายนอก</h2>
-    <div class="grid g3">${MENU.map(m => card(m, 'ext', m[4], 'เข้าสู่ระบบบุคคลภายนอก')).join('')}</div>
+    <button type="button" class="card role-card" data-act="ext" data-v="menu"><div class="role-icon" style="background:rgba(77,159,255,.14)">👤</div><h2>ลงทะเบียนใหม่ หรือ เข้าสู่ระบบ</h2><p class="muted">${MENU.map(m => m[0]).join(' · ')}</p><span class="btn btn-blue">ลงทะเบียน / เข้าสู่ระบบ</span></button>
     <p style="text-align:center;margin-top:20px"><a class="btn btn-outline" href="https://pratchayapiw.github.io/TeacherPratchaya-Piw/">กลับไปหน้าระบบของครูปรัชญา</a></p>`;
 
   /* ---------- ประวัติการเข้าใช้งาน (ต้องรัน supabase/access_log.sql) ---------- */
@@ -33,18 +33,46 @@
   };
 
   VIEWS.unshift(['menu', '🗂️ เมนูงาน']);
-  VIEW_FN.menu = () => head('เจ้าหน้าที่', 'เลือกงานที่ต้องการ') + `<div class="grid g3">${MENU.map(m => card(m, 'go', m[3], 'เปิด')).join('')}</div>` + history_(true);
+  VIEW_FN.menu = () => head('เจ้าหน้าที่', 'เลือกงานที่ต้องการ') + `<div class="grid g3">${MENU.map(m => card(m, 'go', m[2], 'เปิด')).join('')}</div>` + history_(true);
   if (!/^#pp[16]$/.test(location.hash)) U.view = 'menu';
 
-  AVIEWS.find(v => v[0] === 'home')[1] = '1.1 ตรวจสอบคุณวุฒิ';
+  AVIEWS.find(v => v[0] === 'home')[1] = 'ตรวจสอบคุณวุฒิ';
   AVIEWS.unshift(['menu', '🗂️ เมนูงาน']);
-  AVIEWS.push(['pp1', '1.2 ปพ.1'], ['pp6', '1.3 ปพ.6']);
+  AVIEWS.push(['pp1', 'ปพ.1'], ['pp6', 'ปพ.6']);
   let after = 'menu';
   ACT.ext = b => { after = b.dataset.v; history.replaceState(null, '', location.pathname + location.search); U.mode = 'agency'; U.aTab = 'login'; U.authErr = ''; render(); window.scrollTo(0, 0); };
   const enter = cloudEnter;
   cloudEnter = async profile => { await enter(profile); if (U.mode === 'agency') { U.aView = after; after = 'menu'; } };
   const agency = vAgency;
-  vAgency = () => U.aView === 'menu' ? head('บุคคลภายนอก', esc(curAgency().name)) + `<div class="grid g3">${MENU.map(m => card(m, 'ago', m[4], 'เปิด')).join('')}</div>` + history_(false)
+  vAgency = () => U.aView === 'menu' ? head('บุคคลภายนอก', esc(curAgency().name)) + `<div class="grid g3">${MENU.map(m => card(m, 'ago', m[3], 'เปิด')).join('')}</div>` + history_(false)
     : U.aView === 'pp1' || U.aView === 'pp6' ? PP.external(U.aView) : agency();
+  /* ---------- เมนูไม่ซ้อน: หน้าเมนูใช้การ์ด · ในงาน ปพ. แถบเมนูใช้สลับงาน · ในงานตรวจสอบคุณวุฒิแสดงเฉพาะเมนูของงานนั้น ---------- */
+  const TABS = [['menu', '🗂️ เมนูงาน'], ['dash', 'ตรวจสอบคุณวุฒิ'], ['pp1', 'ปพ.1'], ['pp6', 'ปพ.6']];
+  const tab = (act, v, text, on) => `<button type="button" class="${on ? 'on' : ''}" data-act="${act}" data-v="${v}">${text}</button>`;
+  const draw = render;
+  render = () => {
+    draw();
+    const staff = U.mode === 'staff' && U.staffAuth, ext = U.mode === 'agency' && !!curAgency();
+    const seg = $('#modeSeg'), nav = $('#nav'), bar = $('.navbar');
+    if (!staff && !ext) seg.innerHTML = '';
+    seg.hidden = !seg.innerHTML;
+    if (!staff && !ext) return;
+    const view = staff ? U.view : U.aView;
+    nav.hidden = view === 'menu'; if (bar) bar.hidden = nav.hidden;
+    if (staff) {
+      const inCheck = !['menu', 'pp1', 'pp6'].includes(view);
+      const search = seg.querySelector('[data-act="gsopen"]'); if (search) search.hidden = !inCheck;
+      if (!inCheck) nav.innerHTML = TABS.map(([v, t]) => tab('go', v, t, v === view)).join('');
+      else {
+        nav.querySelectorAll('[data-v="pp1"],[data-v="pp6"]').forEach(b => b.remove());
+        const d = nav.querySelector('[data-v="dash"]'); if (d) d.lastChild.textContent = ' ภาพรวม';
+      }
+    } else nav.innerHTML = TABS.map(([v, t]) => { const k = v === 'dash' ? 'home' : v; return tab('ago', k, t, k === (['new', 'status', 'detail'].includes(view) ? 'home' : view)); }).join('');
+  };
+  const menu = VIEW_FN.menu;
+  VIEW_FN.menu = () => {
+    const n = (S.agencies || []).filter(a => !a.approved).length;
+    return (n ? `<div class="notice warn row">มีผู้ลงทะเบียนรออนุมัติ ${n} ราย <button type="button" class="btn btn-outline sm" data-act="go" data-v="settings">ตรวจสอบและอนุมัติ</button></div>` : '') + menu();
+  };
   render();
 })();

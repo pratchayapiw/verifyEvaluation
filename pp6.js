@@ -25,7 +25,7 @@ function archive(k, label) {
   function view() {
     if (!CLOUD) return `<div class="card"><h2>${label}</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>`;
     const rooms = [1, 2, 3, 4, 5, 6].flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
-    return `<div class="card"><h2>🔎 ค้นหา ${label}</h2>
+    return `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
       <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
       <textarea id="${k}-q" rows="2" data-in="${k}q">${esc(P.q)}</textarea>
       <div class="row" style="margin-top:10px">
@@ -38,10 +38,10 @@ function archive(k, label) {
       <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th></tr></thead><tbody>
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td></tr>`).join('')}
       </tbody></table></div>` : ''}</div>
-    <div class="card" style="margin-top:16px"><h2>📂 นำเข้าข้อมูล</h2>
+    <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
       <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf'})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
-      <p id="${k}-log" role="status">${esc(P.log)}</p></div>`;
+      <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
   }
   const log = t => { P.log = t; const e = document.getElementById(k + '-log'); if (e) e.textContent = t; };
 

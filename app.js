@@ -883,7 +883,7 @@ function agencyEvents(acc) {
 function vAgencyHome(acc) {
   const reqs = myReqs(acc), ev = agencyEvents(acc), unread = ev.filter(x => x.e.t > (acc.lastSeen || 0)).length;
   const inProg = reqs.filter(r => r.status !== 'replied').length;
-  return `<section class="hero"><span class="eyebrow">หน่วยงานภายนอก</span><h1 style="font-size:clamp(22px,3.4vw,30px)">${esc(acc.name)}</h1><p>${esc(acc.email)}${acc.contact ? ' · ' + esc(acc.contact) : ''}</p></section>
+  return `<section class="hero"><span class="eyebrow">บุคคลภายนอก</span><h1 style="font-size:clamp(22px,3.4vw,30px)">${esc(acc.name)}</h1><p>${esc(acc.email)}${acc.contact ? ' · ' + esc(acc.contact) : ''}</p></section>
   <div class="grid g2">
     <button type="button" class="card role-card action-card" data-act="ago" data-v="new"><div class="role-icon" style="background:rgba(255,95,158,.14)">📝</div><h2>ส่งคำขอตรวจสอบคุณวุฒิการศึกษา</h2><p class="muted">กรอกรายชื่อ แนบหนังสือขอตรวจสอบ ระบบช่วยอ่านข้อมูลจากไฟล์หนังสือให้</p></button>
     <button type="button" class="card role-card action-card" data-act="ago" data-v="status"><div class="role-icon" style="background:rgba(77,159,255,.14)">🔍</div><h2>ตรวจสอบสถานะและผลการตรวจสอบ</h2><p class="muted">${reqs.length} คำขอ · อยู่ระหว่างดำเนินการ ${inProg} · ดาวน์โหลดหนังสือตอบกลับได้เมื่อโรงเรียนส่งแล้ว</p></button>

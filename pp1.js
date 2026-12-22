@@ -45,7 +45,7 @@
       </div><p class="muted small">หลักฐานที่ต้องใช้ตรวจและติ๊กในตารางด้านล่าง</p>
       <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button></form></div>
     <div class="card" style="margin-top:16px"><div class="between wrap"><h2 style="margin:0">ทะเบียนคำร้อง</h2>
-      <label>ค้นหา <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
+      <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
       <p role="status">${esc(P.msg)}</p>
       ${list.map(d => `<div style="border-top:1px solid var(--line);padding:12px 0">
         <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
