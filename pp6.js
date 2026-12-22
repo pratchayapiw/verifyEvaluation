@@ -155,6 +155,7 @@
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp6', '📄 ปพ.6']);
   VIEW_FN.pp6 = view;
+  if (location.hash === '#pp6') U.view = 'pp6';
   IN.pp6q = e => { P.q = e.value; };
   IN.pp6year = e => { P.year = e.value; };
   CH.pp6room = e => { P.room = e.value; };
