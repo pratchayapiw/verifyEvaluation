@@ -269,7 +269,7 @@ async function cloudEnter(profile) {
     await cloudLoadStaff();
     Object.assign(U, { me: profile, staffAuth: true, agencyId: null, mode: 'staff', view: U.view || 'dash' });
   } else {
-    if (!profile.approved) { await sb.auth.signOut(); throw new Error('บัญชีหน่วยงานรอเจ้าหน้าที่โรงเรียนอนุมัติ เมื่ออนุมัติแล้วจึงจะเข้าสู่ระบบได้'); }
+    if (!profile.approved) { await sb.auth.signOut(); throw new Error('บัญชีของท่านอยู่ระหว่างรอเจ้าหน้าที่โรงเรียนอนุมัติ เมื่อได้รับอนุมัติแล้วจึงจะเข้าสู่ระบบได้'); }
     await cloudLoadAgency(profile);
     Object.assign(U, { me: profile, agencyId: profile.id, staffAuth: false, mode: 'agency', aView: 'home', adraft: null });
   }
@@ -853,24 +853,24 @@ function vResetPw() {
 function vAgencyAuth() {
   const reg = U.aTab === 'register';
   const demo = !CLOUD && (S.agencies || []).find(a => a.pw0 && !a.pwHash && a.approved);
-  const tabs = `<div class="seg" role="tablist"><button type="button" class="${reg ? '' : 'on'}" data-act="atab" data-t="login">เข้าสู่ระบบ</button><button type="button" class="${reg ? 'on' : ''}" data-act="atab" data-t="register">ลงทะเบียนหน่วยงาน</button></div>`;
+  const tabs = `<div class="seg" role="tablist"><button type="button" class="${reg ? '' : 'on'}" data-act="atab" data-t="login">ลงทะเบียนแล้ว</button><button type="button" class="${reg ? 'on' : ''}" data-act="atab" data-t="register">ลงทะเบียนใหม่</button></div>`;
   const err = (U.authErr ? `<p class="notice danger" style="margin:0">${esc(U.authErr)}</p>` : '') + (U.authOk ? `<p class="notice ok" style="margin:0">${esc(U.authOk)}</p>` : '');
-  if (!reg) return `<div class="auth-wrap"><form class="card form auth" data-form="alogin" novalidate><span class="eyebrow">หน่วยงานภายนอก</span>${tabs}
+  if (!reg) return `<div class="auth-wrap"><form class="card form auth" data-form="alogin" novalidate><span class="eyebrow">บุคคลและหน่วยงานภายนอก</span>${tabs}
     <div><label for="al-email">อีเมลที่ลงทะเบียน</label><input id="al-email" type="email" autocomplete="username" required value="${esc(U.loginEmail || '')}"></div>
     <div><label for="al-pw">รหัสผ่าน</label><input id="al-pw" type="password" autocomplete="current-password" required></div>
     ${err}<button class="btn btn-blue" type="submit">เข้าสู่ระบบ</button>
     ${CLOUD ? '<button type="button" class="linkbtn forgot-link" data-act="forgot" data-r="agency">ลืมรหัสผ่าน?</button>' : ''}
     ${demo ? `<div class="hint"><span>บัญชีทดลอง: ${esc(demo.email)} / ${esc(demo.pw0)}</span><button type="button" class="btn btn-outline sm" data-act="ademo" data-id="${demo.id}">กรอกให้</button></div>` : ''}
     <button type="button" class="btn btn-outline" data-act="home">← กลับหน้าแรก</button></form></div>`;
-  return `<div class="auth-wrap"><form class="card form auth wide" data-form="aregister" novalidate><span class="eyebrow">หน่วยงานภายนอก</span>${tabs}
-    <div class="grid g2"><div class="span2"><label for="ar-name">ชื่อหน่วยงาน</label><input id="ar-name" required placeholder="เช่น บริษัท ตัวอย่าง จำกัด"></div>
-    <div><label for="ar-email">อีเมลหน่วยงาน (ใช้เข้าสู่ระบบ)</label><input id="ar-email" type="email" autocomplete="username" required></div>
+  return `<div class="auth-wrap"><form class="card form auth wide" data-form="aregister" novalidate><span class="eyebrow">บุคคลและหน่วยงานภายนอก</span>${tabs}
+    <div class="grid g2"><div class="span2"><label for="ar-name">ชื่อ-สกุล หรือชื่อหน่วยงาน</label><input id="ar-name" required placeholder="เช่น นายตัวอย่าง ใจดี หรือ บริษัท ตัวอย่าง จำกัด"></div>
+    <div><label for="ar-email">อีเมล (ใช้เข้าสู่ระบบ)</label><input id="ar-email" type="email" autocomplete="username" required></div>
     <div><label for="ar-phone">โทรศัพท์</label><input id="ar-phone" inputmode="tel"></div>
     <div><label for="ar-pw">รหัสผ่าน (อย่างน้อย 8 ตัว)</label><input id="ar-pw" type="password" autocomplete="new-password" required></div>
     <div><label for="ar-pw2">ยืนยันรหัสผ่าน</label><input id="ar-pw2" type="password" autocomplete="new-password" required></div>
-    <div class="span2"><label for="ar-contact">ผู้ประสานงาน (ชื่อ ตำแหน่ง)</label><input id="ar-contact"></div>
-    <div class="span2"><label for="ar-addr">ที่อยู่หน่วยงาน (สำหรับส่งหนังสือตอบทางไปรษณีย์)</label><textarea id="ar-addr" rows="2" style="font-family:inherit;font-size:15px"></textarea></div></div>
-    ${err}<button class="btn btn-blue" type="submit">ลงทะเบียนและเข้าสู่ระบบ</button>
+    <div class="span2"><label for="ar-contact">ผู้ติดต่อ (กรณีเป็นหน่วยงาน)</label><input id="ar-contact"></div>
+    <div class="span2"><label for="ar-addr">ที่อยู่ (สำหรับส่งหนังสือตอบทางไปรษณีย์)</label><textarea id="ar-addr" rows="2" style="font-family:inherit;font-size:15px"></textarea></div></div>
+    ${err}<button class="btn btn-blue" type="submit">ลงทะเบียน (รอเจ้าหน้าที่อนุมัติ)</button>
     <button type="button" class="btn btn-outline" data-act="home">← กลับหน้าแรก</button></form></div>`;
 }
 
@@ -4305,7 +4305,7 @@ const FORMS = {
     const email = $('#al-email').value.trim().toLowerCase(), pw = $('#al-pw').value;
     const acc = (S.agencies || []).find(a => a.email === email);
     if (!acc || !(await checkAgencyPw(acc, pw))) { U.authErr = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'; render(); return; }
-    if (acc.approved === false) { U.authErr = 'บัญชีหน่วยงานรอเจ้าหน้าที่โรงเรียนอนุมัติ เมื่ออนุมัติแล้วจึงจะเข้าสู่ระบบได้'; render(); return; }
+    if (acc.approved === false) { U.authErr = 'บัญชีของท่านอยู่ระหว่างรอเจ้าหน้าที่โรงเรียนอนุมัติ เมื่อได้รับอนุมัติแล้วจึงจะเข้าสู่ระบบได้'; render(); return; }
     U.agencyId = acc.id; U.authErr = ''; U.aView = 'home'; U.adraft = null; saveSession(); render(); toast('เข้าสู่ระบบแล้ว');
   },
   aregister: async () => {

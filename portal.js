@@ -15,8 +15,25 @@
     <div class="grid g3">${MENU.map(m => card(m, 'ext', m[4], 'เข้าสู่ระบบบุคคลภายนอก')).join('')}</div>
     <p style="text-align:center;margin-top:20px"><a class="btn btn-outline" href="https://pratchayapiw.github.io/TeacherPratchaya-Piw/">กลับไปหน้าระบบของครูปรัชญา</a></p>`;
 
+  /* ---------- ประวัติการเข้าใช้งาน (ต้องรัน supabase/access_log.sql) ---------- */
+  const H = { key: null, rows: [], msg: '' };
+  const login = cloudLogin;
+  cloudLogin = async (...a) => { await login(...a); H.key = null; try { await sb.from('access_log').insert({}); } catch (e) { console.warn(e); } };
+  async function loadLog() {
+    const { data, error } = await sb.from('access_log').select('user_id,at').order('at', { ascending: false }).limit(20);
+    H.rows = data || []; H.msg = error ? 'ยังไม่เปิดใช้การบันทึกประวัติ' : ''; render();
+  }
+  const history_ = staff => {
+    if (!CLOUD) return '';
+    const key = (staff ? 'staff' : U.me && U.me.id) + '';
+    if (H.key !== key) { Object.assign(H, { key, rows: [], msg: 'กำลังโหลด…' }); loadLog(); }
+    const who = id => { const a = (S.agencies || []).concat(S.staffList || []).find(x => x.id === id); return a ? a.name : 'ผู้ใช้'; };
+    return `<div class="card" style="margin-top:16px"><h2>ประวัติการเข้าใช้งานล่าสุด</h2><p role="status">${esc(H.msg)}</p>
+      ${H.rows.map(r => `<div>${esc(new Date(r.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))}${staff ? ' · ' + esc(who(r.user_id)) : ''}</div>`).join('') || '<p class="muted">ยังไม่มีประวัติ</p>'}</div>`;
+  };
+
   VIEWS.unshift(['menu', '🗂️ เมนูงาน']);
-  VIEW_FN.menu = () => head('เจ้าหน้าที่', 'เลือกงานที่ต้องการ') + `<div class="grid g3">${MENU.map(m => card(m, 'go', m[3], 'เปิด')).join('')}</div>`;
+  VIEW_FN.menu = () => head('เจ้าหน้าที่', 'เลือกงานที่ต้องการ') + `<div class="grid g3">${MENU.map(m => card(m, 'go', m[3], 'เปิด')).join('')}</div>` + history_(true);
   if (!/^#pp[16]$/.test(location.hash)) U.view = 'menu';
 
   AVIEWS.find(v => v[0] === 'home')[1] = '1.1 ตรวจสอบคุณวุฒิ';
@@ -27,7 +44,7 @@
   const enter = cloudEnter;
   cloudEnter = async profile => { await enter(profile); if (U.mode === 'agency') { U.aView = after; after = 'menu'; } };
   const agency = vAgency;
-  vAgency = () => U.aView === 'menu' ? head('บุคคลภายนอก', esc(curAgency().name)) + `<div class="grid g3">${MENU.map(m => card(m, 'ago', m[4], 'เปิด')).join('')}</div>`
+  vAgency = () => U.aView === 'menu' ? head('บุคคลภายนอก', esc(curAgency().name)) + `<div class="grid g3">${MENU.map(m => card(m, 'ago', m[4], 'เปิด')).join('')}</div>` + history_(false)
     : U.aView === 'pp1' || U.aView === 'pp6' ? PP.external(U.aView) : agency();
   render();
 })();
