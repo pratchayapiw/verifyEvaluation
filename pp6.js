@@ -1,0 +1,167 @@
+/* เมนู ปพ.6 (เฉพาะเจ้าหน้าที่): นำเข้าไฟล์รายห้อง ค้นหารายคน/หลายคน/รายห้อง ดาวน์โหลด
+ * ไฟล์เก็บในถัง Supabase "pp6" แบบส่วนตัว ต้องรัน supabase/pp6.sql ก่อนใช้ */
+(() => {
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+  const ID = /(?<![\u0E00-\u0E7FA-Za-z\d.])\d{5}(?![\d.])/;
+  const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false };
+  const key = r => r.year + '/' + r.sid;
+
+  const load = src => new Promise((ok, no) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = () => { s.remove(); no(new Error('โหลดตัวอ่าน PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต')); };
+    document.head.appendChild(s);
+  });
+  const libs = async () => {
+    await load(CDN + 'pdf.js/3.11.174/pdf.min.js'); await load(CDN + 'pdf-lib/1.17.1/pdf-lib.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js';
+  };
+  const fail = e => /pp6_|bucket/i.test(e.message || '') ? 'ยังไม่ได้ตั้งค่าฐานข้อมูล ปพ.6 ให้รันไฟล์ supabase/pp6.sql ใน Supabase ก่อน' : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
+  const must = r => { if (r.error) throw r.error; return r.data; };
+
+  function view() {
+    if (!CLOUD) return '<div class="card"><h2>ปพ.6</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
+    const rooms = [1, 2, 3, 4, 5, 6].flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
+    return `<div class="card"><h2>🔎 ค้นหา ปพ.6</h2>
+      <form data-form="pp6search"><label for="pp6-q">ชื่อ นามสกุล หรือเลขประจำตัว (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
+      <textarea id="pp6-q" rows="2" data-in="pp6q">${esc(P.q)}</textarea>
+      <div class="row" style="margin-top:10px">
+        <label>ห้อง <select data-ch="pp6room"><option value="">ทุกห้อง</option>${rooms.map(r => `<option ${P.room === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+        <label>ปีการศึกษา <input size="6" inputmode="numeric" data-in="pp6year" value="${esc(P.year)}" placeholder="ทุกปี"></label>
+        <button type="submit" class="btn btn-primary">ค้นหา</button></div></form>
+      <p role="status">${esc(P.msg)}</p>
+      ${P.rows.length ? `<div class="row"><button type="button" class="btn btn-blue sm" data-act="pp6all">เลือกทั้งหมด</button>
+        <button type="button" class="btn btn-primary sm" data-act="pp6get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
+      <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th></tr></thead><tbody>
+      ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="pp6pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td></tr>`).join('')}
+      </tbody></table></div>` : ''}</div>
+    <div class="card" style="margin-top:16px"><h2>📂 นำเข้าข้อมูล</h2>
+      <p><label>1. ไฟล์ ปพ.6 รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf)<br><input type="file" accept=".pdf" multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label></p>
+      <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="pp6names" ${P.busy ? 'disabled' : ''}></label></p>
+      <p id="pp6-log" role="status">${esc(P.log)}</p></div>`;
+  }
+  const log = t => { P.log = t; const e = document.getElementById('pp6-log'); if (e) e.textContent = t; };
+
+  async function search() {
+    const words = P.q.split(/[,\n]+/).map(w => w.trim()).filter(Boolean);
+    const year = P.year.trim();
+    if (!words.length && !P.room) { P.msg = 'พิมพ์ชื่อหรือเลขประจำตัว หรือเลือกห้อง'; P.rows = []; return render(); }
+    P.msg = 'กำลังค้นหา…'; P.rows = []; P.picked.clear(); render();
+    try {
+      let sids = null; const missing = [];
+      if (words.length) {
+        sids = new Set();
+        for (const w of words) {
+          if (/^\d+$/.test(w)) { sids.add(w); continue; }
+          let q = sb.from('pp6_names').select('sid');
+          w.split(/\s+/).forEach(part => { q = q.ilike('name', '%' + part.replace(/[%_\\]/g, '\\$&') + '%'); });
+          const found = must(await q.limit(100));
+          found.forEach(x => sids.add(x.sid)); if (!found.length) missing.push(w);
+        }
+      }
+      let rows = [];
+      if (!sids || sids.size) {
+        let q = sb.from('pp6_files').select('sid,year,room,path');
+        if (sids) q = q.in('sid', [...sids].slice(0, 300));
+        if (P.room) q = q.eq('room', P.room);
+        if (year) q = q.eq('year', year);
+        rows = must(await q.order('year', { ascending: false }).order('room').order('sid').limit(500));
+      }
+      if (rows.length) {
+        const names = new Map(must(await sb.from('pp6_names').select('sid,name').in('sid', [...new Set(rows.map(r => r.sid))])).map(x => [x.sid, x.name]));
+        rows.forEach(r => { r.name = names.get(r.sid); });
+      }
+      words.filter(w => /^\d+$/.test(w) && !rows.some(r => r.sid === w)).forEach(w => missing.push(w));
+      P.rows = rows;
+      if (words.length) rows.forEach(r => P.picked.add(key(r)));
+      P.msg = `พบ ${rows.length} รายการ` + (rows.length === 500 ? ' (แสดงสูงสุด 500)' : '') + (missing.length ? ' · ไม่พบ: ' + missing.join(', ') : '');
+    } catch (e) { P.msg = fail(e); }
+    render();
+  }
+
+  async function download() {
+    try {
+      await libs();
+      const out = await PDFLib.PDFDocument.create();
+      const chosen = P.rows.filter(r => P.picked.has(key(r)));
+      for (const r of chosen) {
+        const blob = must(await sb.storage.from('pp6').download(r.path));
+        const src = await PDFLib.PDFDocument.load(await blob.arrayBuffer());
+        (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+      }
+      await saveFile(new Blob([await out.save()], { type: 'application/pdf' }), chosen.length === 1 ? `pp6-${chosen[0].sid}-${chosen[0].year}.pdf` : `pp6-${chosen.length}.pdf`);
+    } catch (e) { toast(fail(e), 'err'); }
+  }
+
+  async function importPdfs(files) {
+    P.busy = true; render();
+    let done = 0; const problems = [];
+    try {
+      await libs();
+      for (const file of files) {
+        const m = file.name.match(/(25\d\d)-?ม\.?\s*(\d)-ห้อง-?\s*(\d+)/);
+        if (!m) { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
+        const [, year, level, room] = m, bytes = new Uint8Array(await file.arrayBuffer());
+        const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+        const src = await PDFLib.PDFDocument.load(bytes);
+        const pages = new Map();
+        for (let p = 1; p <= doc.numPages; p++) {
+          const text = (await (await doc.getPage(p)).getTextContent()).items.map(i => i.str).join(' ');
+          const sid = (text.match(ID) || [])[0];
+          if (!sid) { problems.push(`${file.name} หน้า ${p} (ไม่พบเลขประจำตัว)`); continue; }
+          pages.set(sid, [...(pages.get(sid) || []), p - 1]);
+        }
+        for (const [sid, idx] of pages) {
+          log(`กำลังนำเข้า ${file.name} · ${done + 1}`);
+          const one = await PDFLib.PDFDocument.create();
+          (await one.copyPages(src, idx)).forEach(p => one.addPage(p));
+          const path = `${year}/${sid}.pdf`;
+          must(await sb.storage.from('pp6').upload(path, new Blob([await one.save()], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' }));
+          must(await sb.from('pp6_files').upsert({ sid, year, room: `ม.${level}/${room}`, path, updated_at: new Date().toISOString() }));
+          done++;
+        }
+      }
+      log(`นำเข้าแล้ว ${done} คน` + (problems.length ? ' · ตรวจสอบ: ' + problems.join(', ') : ''));
+    } catch (e) { log(`นำเข้าได้ ${done} คนแล้วหยุด · ${fail(e)}`); }
+    P.busy = false; render();
+  }
+
+  async function importNames(file) {
+    P.busy = true; render();
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', codepage: 65001 });
+      const out = new Map();
+      wb.SheetNames.forEach(n => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' });
+        const h = rows.findIndex(r => r.some(c => /เลขประจำตัว(?!ประชาชน)|รหัสนักเรียน|เลขนักเรียน/.test(c)));
+        if (h < 0) return;
+        const head = rows[h].map(c => String(c).trim());
+        const col = re => head.findIndex(c => re.test(c));
+        const iSid = col(/เลขประจำตัว(?!ประชาชน)|รหัสนักเรียน|เลขนักเรียน/), iFull = col(/ชื่อ.*สกุล/),
+          iPre = col(/คำนำหน้า/), iF = col(/^ชื่อ$/), iL = col(/^(นาม)?สกุล$/);
+        rows.slice(h + 1).forEach(r => {
+          const sid = String(r[iSid]).trim();
+          const name = (iFull >= 0 ? String(r[iFull]) : [iPre, iF, iL].map(i => i >= 0 ? r[i] : '').join(' ')).replace(/\s+/g, ' ').trim();
+          if (/^\d+$/.test(sid) && name) out.set(sid, name);
+        });
+      });
+      if (!out.size) throw new Error('ไม่พบคอลัมน์เลขประจำตัวและชื่อในไฟล์');
+      const list = [...out].map(([sid, name]) => ({ sid, name }));
+      for (let i = 0; i < list.length; i += 500) must(await sb.from('pp6_names').upsert(list.slice(i, i + 500)));
+      log(`นำเข้ารายชื่อแล้ว ${list.length} คน`);
+    } catch (e) { log(fail(e)); }
+    P.busy = false; render();
+  }
+
+  VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp6', '📄 ปพ.6']);
+  VIEW_FN.pp6 = view;
+  IN.pp6q = e => { P.q = e.value; };
+  IN.pp6year = e => { P.year = e.value; };
+  CH.pp6room = e => { P.room = e.value; };
+  CH.pp6pick = e => { e.checked ? P.picked.add(e.dataset.k) : P.picked.delete(e.dataset.k); render(); };
+  CH.pp6files = e => { if (e.files.length) importPdfs([...e.files]); };
+  CH.pp6names = e => { if (e.files[0]) importNames(e.files[0]); };
+  FORMS.pp6search = search;
+  ACT.pp6all = () => { P.rows.forEach(r => P.picked.add(key(r))); render(); };
+  ACT.pp6get = download;
+})();
