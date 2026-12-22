@@ -470,7 +470,7 @@ if (!CLOUD) migrateState();
 
 /* ---------- สถานะหน้าจอ ---------- */
 const U = {
-  mode: /^#staff$/.test(location.hash) ? 'staff' : /^#(agency|portal)$/.test(location.hash) ? 'agency' : 'home',
+  mode: /^#(staff|pp1)$/.test(location.hash) ? 'staff' : /^#(agency|portal)$/.test(location.hash) ? 'agency' : 'home',
   view: 'dash', reqId: null, trackId: null, letterId: null,
   gq: '', glevel: '', gyear: '', fq: '', fOnly: true, tq: '', tsort: 'recv-desc', tstage: '', vq: '', showAdd: false,
   draft: newDraft(), lastImport: '',
@@ -4297,13 +4297,13 @@ const FORMS = {
     if (CLOUD) {
       U.authErr = ''; const btn = $('form[data-form="stafflogin"] button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...'; }
       U.loginEmail = $('#sl-email').value.trim();
-      try { await cloudLogin(U.loginEmail, $('#sl-pw').value, 'staff'); U.view = 'dash'; render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว'); }
+      try { await cloudLogin(U.loginEmail, $('#sl-pw').value, 'staff'); U.view = location.hash === '#pp1' ? 'pp1' : 'dash'; render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว'); }
       catch (e) { U.authErr = cloudMsg(e); render(); }
       return;
     }
     const ok = await checkStaffPw($('#sl-pw').value);
     if (!ok) { U.authErr = 'รหัสผ่านไม่ถูกต้อง'; render(); $('#sl-pw')?.focus(); return; }
-    U.staffAuth = true; U.authErr = ''; U.mode = 'staff'; U.view = 'dash'; saveSession(); render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว');
+    U.staffAuth = true; U.authErr = ''; U.mode = 'staff'; U.view = location.hash === '#pp1' ? 'pp1' : 'dash'; saveSession(); render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว');
   },
   alogin: async () => {
     if (CLOUD) {
