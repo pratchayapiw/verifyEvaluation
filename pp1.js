@@ -103,7 +103,8 @@
   }
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp1', '📄 ปพ.1 ชำรุด/สูญหาย']);
-  VIEW_FN.pp1 = view;
+  const archiveView = PPArchive('pp1', 'ปพ.1');
+  VIEW_FN.pp1 = () => view() + (CLOUD ? `<div style="margin-top:16px">${archiveView()}</div>` : '');
   const pp6View = VIEW_FN.pp6;
   VIEW_FN.pp6 = () => pp6View() + pp6List();
   ACT.pp6next = b => change(find(b.dataset.id), n => { n.step++; });
