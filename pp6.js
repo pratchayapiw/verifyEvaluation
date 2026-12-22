@@ -18,6 +18,7 @@ function archive(k, label) {
     await load(CDN + 'pdf.js/3.11.174/pdf.min.js'); await load(CDN + 'pdf-lib/1.17.1/pdf-lib.min.js');
     pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js';
   };
+  window.PPLibs = libs;
   const fail = e => new RegExp(k + '_|bucket', 'i').test(e.message || '') ? `ยังไม่ได้ตั้งค่าฐานข้อมูล ${label} ให้รันไฟล์ supabase/${k === 'pp6' ? 'pp6' : 'pp1_files'}.sql ใน Supabase ก่อน` : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
   const must = r => { if (r.error) throw r.error; return r.data; };
 

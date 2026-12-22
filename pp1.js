@@ -1,6 +1,7 @@
 /* งาน ปพ.1 กรณีชำรุด/สูญหาย (เฉพาะเจ้าหน้าที่) ต้องรัน supabase/pp1.sql ก่อนใช้ */
 (() => {
-  const STEPS = ['รับคำร้อง', 'ตรวจหลักฐานครบ', 'จัดทำ ปพ.1', 'ผอ.ลงนาม', 'ประทับตรา', 'ส่งมอบแล้ว'];
+  const STEPS = ['รับคำร้อง', 'ตรวจหลักฐานครบ', 'นายทะเบียนลงนาม', 'รองผู้อำนวยการลงนาม', 'ผู้อำนวยการอนุมัติ', 'ออก ปพ.1 แทนฉบับเดิมและประทับตรา', 'ส่งมอบแล้ว'];
+  const APPROVED = 4;
   const DOCS = {
     'สูญหาย': ['ใบแจ้งความ', 'รูปถ่าย', 'สำเนาบัตรประชาชน'],
     'ชำรุด': ['ปพ.1 ฉบับที่ชำรุด', 'รูปถ่าย', 'สำเนาบัตรประชาชน']
@@ -50,7 +51,7 @@
         <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์คำร้อง</button></div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${d.step >= APPROVED ? `<button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>`;
   }
   const pp6List = () => {
@@ -90,16 +91,43 @@
   function print(d) {
     const w = window.open('', '_blank');
     if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัป', 'err');
-    const line = (a, b) => `<p><b>${a}</b> ${esc(b || '....................................')}</p>`;
+    const dots = '..........................................';
+    const line = (a, b) => `<p><b>${a}</b> ${esc(b || dots)}</p>`;
+    const sg = signers();
+    const sign = (role, name, choices) => `<div class="box"><b>ความเห็น${role}</b><p>${choices}</p><p class="c">ลงชื่อ ${dots}<br>( ${esc(name || dots)} )<br>${role}<br>วันที่ ........./........./.........</p></div>`;
     w.document.write(`<!doctype html><meta charset="utf-8"><title>คำร้อง ${esc(d.no)}</title>
-      <style>body{font:16px/1.8 Sarabun,sans-serif;max-width:170mm;margin:15mm auto}h2{text-align:center}.sign{text-align:right;margin-top:40px}</style>
-      <h2>คำร้องขอระเบียนแสดงผลการเรียน (ปพ.1) กรณี${esc(d.kind)}</h2>
-      <p style="text-align:right">เลขคำร้อง ${esc(d.no)} วันที่ ${new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' })}</p>
+      <style>@page{size:A4;margin:14mm}body{font:14px/1.6 Sarabun,sans-serif;max-width:180mm;margin:auto}h2{text-align:center;font-size:17px;margin:0 0 6px}p{margin:3px 0}.c{text-align:center}.r{text-align:right}.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:12px}.box{border:1px solid #000;padding:6px;break-inside:avoid}</style>
+      <h2>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1) กรณี${esc(d.kind)}</h2>
+      <p class="r">เลขคำร้อง ${esc(d.no)} วันที่ ${new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' })}</p>
       <p>เรียน ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</p>
-      ${line('ชื่อ-สกุล', d.name)}${line('เลขประจำตัว', d.sid)}${line('ระดับชั้น', d.level)}${line('ปีการศึกษาที่จบ', d.gradYear)}${line('โทรศัพท์', d.phone)}${d.proxy ? line('ผู้ยื่นแทน', d.proxy) : ''}
-      <p>มีความประสงค์ขอ ปพ.1 เนื่องจากฉบับเดิม${esc(d.kind)} พร้อมแนบหลักฐาน ได้แก่ ${docsOf(d).map(esc).join(', ')}</p>
-      <p class="sign">ลงชื่อ ........................................ ผู้ยื่นคำร้อง<br>ลงชื่อ ........................................ เจ้าหน้าที่ผู้รับคำร้อง</p>`);
+      ${line('ชื่อ-สกุล', d.name)}${line('เลขประจำตัว', d.sid)}${line('ระดับชั้น', d.level)}${line('ปีการศึกษาที่จบ', d.gradYear)}${line('โทรศัพท์', d.phone)}${d.proxy ? line('ผู้ยื่นแทน', d.proxy) : ''}${d.reason ? line('เหตุผล', d.reason) : ''}
+      <p>มีความประสงค์ขอ ปพ.1 ฉบับออกให้แทน เนื่องจากฉบับเดิม${esc(d.kind)}</p>
+      <p><b>เอกสารหลักฐานประกอบ</b></p>${docsOf(d).map(x => `<p>${d.docs.includes(x) ? '☑' : '☐'} ${esc(x)}</p>`).join('')}
+      <p class="r">ลงชื่อ ${dots} ผู้ยื่นคำร้อง<br>ลงชื่อ ${dots} เจ้าหน้าที่ผู้รับคำร้อง</p>
+      <div class="signs">${sign('นายทะเบียน', sg.registrar?.name, '☐ หลักฐานครบถ้วน เห็นควรออกให้<br>☐ อื่น ๆ ....................')}
+      ${sign('รองผู้อำนวยการ', sg.deputy?.name, '☐ เห็นควรอนุมัติ<br>☐ อื่น ๆ ....................')}
+      ${sign('ผู้อำนวยการ', S.settings.director, '☐ อนุมัติ<br>☐ ไม่อนุมัติ')}</div>`);
     w.document.close(); w.focus(); w.print();
+  }
+
+  /* พิมพ์ ปพ.1 จากคลังไฟล์ พร้อมข้อความ "ออกให้แทนฉบับ..." (ไม่สร้างลายเซ็นหรือตราประทับ) */
+  async function reissue(d) {
+    if (!d.sid) return toast('คำร้องนี้ไม่มีเลขประจำตัว จึงค้นไฟล์ ปพ.1 ไม่ได้', 'err');
+    try {
+      let rows = must(await sb.from('pp1_files').select('year,room,path').eq('sid', d.sid).order('year', { ascending: false }));
+      const level = (String(d.level).match(/[36]/) || [])[0];
+      if (level) rows = rows.filter(r => r.room.startsWith('ม.' + level + '/'));
+      if (!rows.length) return toast('ไม่พบไฟล์ ปพ.1 ของเลขประจำตัวและระดับชั้นนี้ ให้นำเข้าไฟล์ก่อน', 'err');
+      await PPLibs();
+      const blob = must(await sb.storage.from('pp1').download(rows[0].path));
+      const pdf = await PDFLib.PDFDocument.load(await blob.arrayBuffer());
+      const c = document.createElement('canvas'); c.width = 1400; c.height = 90;
+      const g = c.getContext('2d'); g.fillStyle = '#c00000'; g.font = 'bold 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`ออกให้แทนฉบับ${d.kind} วันที่ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })}`, 700, 45);
+      const mark = await pdf.embedPng(c.toDataURL('image/png'));
+      pdf.getPages().forEach(p => { const { width, height } = p.getSize(), wd = width * 0.55; p.drawImage(mark, { x: (width - wd) / 2, y: height - wd * 90 / 1400 - 6, width: wd, height: wd * 90 / 1400 }); });
+      await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
+    } catch (e) { toast(fail(e), 'err'); }
   }
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp1', '📄 ปพ.1 ชำรุด/สูญหาย']);
@@ -131,6 +159,7 @@
     change(d, n => { n.step++; });
   };
   ACT.pp1print = b => print(find(b.dataset.id));
+  ACT.pp1reissue = b => reissue(find(b.dataset.id));
   FORMS.pp1new = async () => {
     const t = Object.fromEntries(Object.entries(P.draft).map(([k, v]) => [k, String(v).trim()]));
     if (!t.name || !t.level || !t.phone) return toast('กรอกชื่อ ระดับ และโทรศัพท์', 'err');
