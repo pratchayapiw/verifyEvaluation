@@ -5,6 +5,17 @@
     'สูญหาย': ['ใบแจ้งความ', 'รูปถ่าย', 'สำเนาบัตรประชาชน'],
     'ชำรุด': ['ปพ.1 ฉบับที่ชำรุด', 'รูปถ่าย', 'สำเนาบัตรประชาชน']
   };
+  const STEPS6 = ['รับคำร้อง', 'จัดทำ ปพ.6', 'ผอ.ลงนาม', 'ประทับตรา', 'ส่งมอบแล้ว'];
+  const steps = d => d.type === 'pp6' ? STEPS6 : STEPS;
+  /* ข้อมูลจากผู้ใช้ภายนอกเชื่อถือไม่ได้ จัดรูปแบบก่อนแสดงผล */
+  const clean = r => {
+    const d = { ...r.data, id: r.id, type: r.data.type === 'pp6' ? 'pp6' : 'pp1' };
+    d.kind = DOCS[d.kind] ? d.kind : 'สูญหาย';
+    d.docs = Array.isArray(d.docs) ? d.docs : [];
+    d.step = Math.min(Math.max(parseInt(d.step, 10) || 0, 0), steps(d).length - 1);
+    return d;
+  };
+  const E = { uid: null, rows: null, msg: '', draft: {} };
   const P = { rows: null, msg: '', kind: 'สูญหาย', q: '', draft: {} };
   const must = r => { if (r.error) throw r.error; return r.data; };
   const fail = e => /pp1_/.test(e.message || '') ? 'ยังไม่ได้ตั้งค่าฐานข้อมูล ปพ.1 ให้รันไฟล์ supabase/pp1.sql ใน Supabase ก่อน' : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
@@ -12,9 +23,9 @@
   const complete = d => docsOf(d).every(x => d.docs.includes(x));
 
   async function load() {
-    try { P.rows = must(await sb.from('pp1_requests').select('id,data').order('updated_at', { ascending: false }).limit(1000)).map(r => r.data); P.msg = ''; }
+    try { P.rows = must(await sb.from('pp1_requests').select('id,data').order('updated_at', { ascending: false }).limit(1000)).map(clean); P.msg = ''; }
     catch (e) { P.rows = []; P.msg = fail(e); }
-    if (U.view === 'pp1') render();
+    if (U.view === 'pp1' || U.view === 'pp6') render();
   }
   const save = async d => must(await sb.from('pp1_requests').upsert({ id: d.id, data: d, updated_at: new Date().toISOString() }));
 
@@ -23,7 +34,7 @@
     if (!CLOUD) return '<div class="card"><h2>ปพ.1</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
     const q = P.q.trim();
-    const list = P.rows.filter(d => !q || [d.no, d.sid, d.name].join(' ').includes(q));
+    const list = P.rows.filter(d => d.type !== 'pp6').filter(d => !q || [d.no, d.sid, d.name].join(' ').includes(q));
     return `<div class="card"><h2>รับคำร้อง ปพ.1 กรณีชำรุด / สูญหาย</h2>
       <form data-form="pp1new"><div class="grid g3">
         <div><label for="pp1-kind">กรณี</label><select id="pp1-kind" data-ch="pp1kind">${Object.keys(DOCS).map(k => `<option ${P.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
@@ -36,11 +47,39 @@
       <label>ค้นหา <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
       <p role="status">${esc(P.msg)}</p>
       ${list.map(d => `<div style="border-top:1px solid var(--line);padding:12px 0">
-        <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)} · <span>${esc(STEPS[d.step])}</span>
+        <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
         <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์คำร้อง</button></div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>`;
+  }
+  const pp6List = () => {
+    if (!CLOUD) return '';
+    if (P.rows === null) { P.rows = []; load(); }
+    return `<div class="card" style="margin-top:16px"><h2>คำร้อง ปพ.6 จากผู้ใช้ภายนอก</h2><p role="status">${esc(P.msg)}</p>
+      ${P.rows.filter(d => d.type === 'pp6').map(d => `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(d.no)} · ${esc(d.name)}</b> · เลขประจำตัว ${esc(d.sid || '-')} · ${esc(d.level)} · โทร ${esc(d.phone)} · ${STEPS6[d.step]}
+        <p class="muted small">${esc(d.reason)}</p>${d.step < STEPS6.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp6next" data-id="${esc(d.id)}">ต่อไป: ${STEPS6[d.step + 1]}</button>` : ''}</div>`).join('') || '<p class="muted">ยังไม่มีคำร้อง</p>'}</div>`;
+  };
+
+  /* ---------- ผู้ใช้ภายนอก: ยื่นคำร้องและติดตามสถานะของตนเอง ---------- */
+  async function loadOwn(uid) {
+    try { E.rows = must(await sb.from('pp1_requests').select('id,data').eq('owner', uid).order('updated_at', { ascending: false }).limit(200)).map(clean); E.msg = ''; }
+    catch (e) { E.rows = []; E.msg = 'ระบบยังไม่เปิดรับคำร้องออนไลน์ กรุณาติดต่องานวัดผล'; }
+    render();
+  }
+  const efield = (k, label, extra = '') => `<div><label for="ex-${k}">${label}</label><input id="ex-${k}" data-in="exf" data-f="${k}" maxlength="120" value="${esc(E.draft[k])}" ${extra}></div>`;
+  function external(type) {
+    if (E.uid !== U.me.id) { Object.assign(E, { uid: U.me.id, rows: null, msg: '', draft: {} }); }
+    if (E.rows === null) { E.rows = []; loadOwn(E.uid); }
+    const label = type === 'pp6' ? 'ปพ.6' : 'ปพ.1';
+    return `<div class="card"><h2>ยื่นคำร้องขอ ${label}${type === 'pp1' ? ' กรณีชำรุด สูญหาย' : ''}</h2>
+      <form data-form="exnew" data-type="${type}"><div class="grid g3">
+        ${type === 'pp1' ? `<div><label for="ex-kind">กรณี</label><select id="ex-kind" data-ch="exkind">${Object.keys(DOCS).map(k => `<option ${E.draft.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>` : ''}
+        ${efield('name', 'ชื่อ-สกุลเจ้าของเอกสาร', 'required')}${efield('sid', 'เลขประจำตัว (ถ้าทราบ)')}${efield('level', 'ระดับชั้น', 'required')}${efield('gradYear', 'ปีการศึกษา')}${efield('phone', 'โทรศัพท์ติดต่อ', 'required')}${efield('reason', 'เหตุผลที่ขอ', 'required')}
+      </div><p class="muted small">หลังยื่นแล้ว นำหลักฐานฉบับจริงมาที่งานวัดผล</p>
+      <button type="submit" class="btn btn-blue">ส่งคำร้อง</button></form></div>
+    <div class="card" style="margin-top:16px"><h2>สถานะคำร้องของฉัน</h2><p role="status">${esc(E.msg)}</p>
+      ${E.rows.filter(d => d.type === type).map(d => `<p><b>${esc(d.no)}</b> · ${esc(d.name)} · <span class="badge">${steps(d)[d.step]}</span></p>`).join('') || '<p class="muted">ยังไม่มีคำร้อง</p>'}</div>`;
   }
   const find = id => P.rows.find(d => d.id === id);
   async function change(d, edit) {
@@ -65,6 +104,22 @@
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp1', '📄 ปพ.1 ชำรุด/สูญหาย']);
   VIEW_FN.pp1 = view;
+  const pp6View = VIEW_FN.pp6;
+  VIEW_FN.pp6 = () => pp6View() + pp6List();
+  ACT.pp6next = b => change(find(b.dataset.id), n => { n.step++; });
+  IN.exf = e => { E.draft[e.dataset.f] = e.value; };
+  CH.exkind = e => { E.draft.kind = e.value; };
+  FORMS.exnew = async () => {
+    const type = U.aView === 'pp6' ? 'pp6' : 'pp1';
+    const t = Object.fromEntries(Object.entries(E.draft).map(([k, v]) => [k, String(v).trim()]));
+    if (!t.name || !t.level || !t.phone || !t.reason) return toast('กรอกชื่อ ระดับชั้น โทรศัพท์ และเหตุผล', 'err');
+    const now = new Date(), id = crypto.randomUUID();
+    const d = { ...t, id, type, ext: true, kind: DOCS[t.kind] ? t.kind : 'สูญหาย', step: 0, docs: [], at: now.toISOString(), no: `${type === 'pp6' ? 'ปพ6' : 'ปพ1'}-${now.getFullYear() + 543}-${id.slice(0, 6).toUpperCase()}` };
+    try { must(await sb.from('pp1_requests').insert({ id, data: d, owner: U.me.id })); E.rows.unshift(d); E.draft = {}; toast('ส่งคำร้อง ' + d.no); }
+    catch (e) { toast('ส่งคำร้องไม่สำเร็จ ระบบอาจยังไม่เปิดรับคำร้องออนไลน์', 'err'); }
+    render();
+  };
+  window.PP = { external };
   IN.pp1f = e => { P.draft[e.dataset.f] = e.value; };
   CH.pp1kind = e => { P.kind = e.value; };
   CH.pp1q = e => { P.q = e.value; render(); };

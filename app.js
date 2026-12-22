@@ -818,25 +818,8 @@ function dataURLtoBlob(u) {
   return new Blob([arr], { type: mime });
 }
 
-/* ---------- หน้าแรก ---------- */
-function vHome() {
-  return `<section class="hero home-hero"><span class="eyebrow">WNM · Educational Measurement and Evaluation</span><h1>ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา</h1><p>งานทะเบียนและวัดผล กลุ่มบริหารวิชาการ ${esc(S.settings.school)} · ยื่นคำขอ ติดตามสถานะ และรับหนังสือตอบได้ในที่เดียว</p></section>
-  <h2>1 งานวัดและประเมินผลการศึกษา</h2>
-  <h3>1.1 งานตรวจสอบคุณวุฒิ</h3>
-  <div class="grid g2">
-    <button type="button" class="card role-card" data-act="role" data-r="staff"><div class="role-icon" style="background:rgba(255,95,158,.14)">🧑‍💼</div><h2>เจ้าหน้าที่</h2><p class="muted">รับหนังสือ ตรวจสอบวุฒิ ออกหนังสือตอบ จัดการฐานข้อมูลผู้สำเร็จการศึกษาและค่าบำรุงการศึกษา</p><span class="btn btn-primary">เข้าสู่ระบบเจ้าหน้าที่</span></button>
-    <button type="button" class="card role-card" data-act="role" data-r="agency"><div class="role-icon" style="background:rgba(77,159,255,.14)">🏢</div><h2>หน่วยงานภายนอก</h2><p class="muted">ส่งคำขอตรวจสอบคุณวุฒิการศึกษาพร้อมแนบเอกสาร ติดตามสถานะ และดาวน์โหลดหนังสือตอบกลับ</p><span class="btn btn-blue">เข้าสู่ระบบ / ลงทะเบียนหน่วยงาน</span></button>
-  </div>
-  <div class="grid g2">
-    <button type="button" class="card role-card" data-act="dept" data-v="pp1"><h2>1.2 งาน ปพ.1 กรณีชำรุด สูญหาย</h2><p class="muted">รับคำร้อง ตรวจหลักฐาน และติดตามสถานะ</p><span class="btn btn-primary">สำหรับเจ้าหน้าที่</span></button>
-    <button type="button" class="card role-card" data-act="dept" data-v="pp6"><h2>1.3 งาน ปพ.6</h2><p class="muted">ค้นหาและดาวน์โหลด ปพ.6 ของนักเรียน</p><span class="btn btn-primary">สำหรับเจ้าหน้าที่</span></button>
-  </div>
-  <div class="card"><h2>ขั้นตอนการขอตรวจสอบวุฒิการศึกษา</h2><ol class="flow">
-    <li><b>ลงทะเบียนหน่วยงาน</b><span>ใช้อีเมลของหน่วยงานและตั้งรหัสผ่าน</span></li>
-    <li><b>ส่งคำขอ</b><span>กรอกรายชื่อและแนบหนังสือขอตรวจสอบ</span></li>
-    <li><b>โรงเรียนรับเรื่องและตรวจสอบ</b><span>ติดตามสถานะได้ตลอด</span></li>
-    <li><b>รับหนังสือตอบ</b><span>ดาวน์โหลด PDF หรือรับทางอีเมล/ไปรษณีย์</span></li></ol></div>`;
-}
+/* ---------- หน้าแรก (portal.js เขียนทับ) ---------- */
+function vHome() { return ''; }
 function vStaffLogin() {
   const def = !CLOUD && !S.settings.staffPwHash;
   return `<div class="auth-wrap"><form class="card form auth" data-form="stafflogin" novalidate><span class="eyebrow">เจ้าหน้าที่</span><h2 style="margin:0">เข้าสู่ระบบเจ้าหน้าที่</h2>
@@ -3558,7 +3541,6 @@ const ACT = {
   gsstu: b => { U.gq = b.dataset.q; closeSearch(); go('grads'); },
   usereg: b => { U.draft.regno = b.dataset.v; const el = $('#rc-reg'); if (el) { el.value = b.dataset.v; el.focus(); } },
   home: () => { U.mode = 'home'; U.forgot = null; U.authErr = ''; U.letterId = null; render(); window.scrollTo(0, 0); },
-  dept: b => { history.replaceState(null, '', '#' + b.dataset.v); U.mode = 'staff'; U.authErr = ''; render(); window.scrollTo(0, 0); },
   role: b => { history.replaceState(null, '', location.pathname + location.search); U.mode = b.dataset.r; U.forgot = null; U.authErr = ''; U.letterId = null; render(); window.scrollTo(0, 0); },
   logout: async () => { if (CLOUD) { if (saving || SYNC.state === 'pending') { toast('กำลังบันทึกข้อมูล รอสักครู่แล้วออกจากระบบอีกครั้ง', 'err'); return; } await sb.auth.signOut(); S = emptyState(); U.me = null; } U.staffAuth = false; U.agencyId = null; U.adraft = null; U.letterId = null; U.mode = 'home'; saveSession(); render(); toast('ออกจากระบบแล้ว'); },
   atab: b => { U.aTab = b.dataset.t; U.authErr = ''; render(); },
@@ -4304,13 +4286,13 @@ const FORMS = {
     if (CLOUD) {
       U.authErr = ''; const btn = $('form[data-form="stafflogin"] button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...'; }
       U.loginEmail = $('#sl-email').value.trim();
-      try { await cloudLogin(U.loginEmail, $('#sl-pw').value, 'staff'); U.view = /^#pp[16]$/.test(location.hash) ? location.hash.slice(1) : 'dash'; render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว'); }
+      try { await cloudLogin(U.loginEmail, $('#sl-pw').value, 'staff'); U.view = /^#pp[16]$/.test(location.hash) ? location.hash.slice(1) : 'menu'; render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว'); }
       catch (e) { U.authErr = cloudMsg(e); render(); }
       return;
     }
     const ok = await checkStaffPw($('#sl-pw').value);
     if (!ok) { U.authErr = 'รหัสผ่านไม่ถูกต้อง'; render(); $('#sl-pw')?.focus(); return; }
-    U.staffAuth = true; U.authErr = ''; U.mode = 'staff'; U.view = /^#pp[16]$/.test(location.hash) ? location.hash.slice(1) : 'dash'; saveSession(); render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว');
+    U.staffAuth = true; U.authErr = ''; U.mode = 'staff'; U.view = /^#pp[16]$/.test(location.hash) ? location.hash.slice(1) : 'menu'; saveSession(); render(); toast('เข้าสู่ระบบเจ้าหน้าที่แล้ว');
   },
   alogin: async () => {
     if (CLOUD) {
