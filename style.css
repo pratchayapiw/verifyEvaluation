@@ -1059,3 +1059,7 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(236,191,77,.8)
 .hero:before,.auth:before{background:linear-gradient(90deg,#5144a2,#774f93 25%,#b45095 50%,#ea7d6d 75%,#ecbf4d)}
 .footer:before{background:linear-gradient(90deg,#5144a2,#b45095,#ea7d6d,#ecbf4d)}
 .q-item.is-new:before{background:#ea7d6d}
+
+/* Ver.59: การ์ดเมนูงาน กดได้ทั้งการ์ด (ไอคอน ชื่องาน) ไม่มีปุ่มเปิด */
+button.role-card{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.role-card:active{transform:translateY(0) scale(.99)}
