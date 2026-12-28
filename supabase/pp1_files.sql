@@ -16,3 +16,7 @@ insert into storage.buckets (id, name, public) values ('pp1', 'pp1', false) on c
 drop policy if exists "pp1: staff manage" on storage.objects;
 create policy "pp1: staff manage" on storage.objects for all to authenticated
   using (bucket_id = 'pp1' and public.is_staff()) with check (bucket_id = 'pp1' and public.is_staff());
+
+-- ชุดที่ / เลขที่ ปพ.1 ที่อ่านจากหัวกระดาษตอนนำเข้า (ไฟล์ที่ไม่มีเลขจะไม่ถูกนำเข้า)
+alter table public.pp1_files add column if not exists pp1_set text;
+alter table public.pp1_files add column if not exists pp1_no text;

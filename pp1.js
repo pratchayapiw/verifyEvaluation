@@ -51,7 +51,7 @@
         <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${d.step >= APPROVED ? `<button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${d.step >= APPROVED ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>`;
   }
   const pp6List = () => {
@@ -110,23 +110,56 @@
     w.document.close(); w.focus(); w.print();
   }
 
-  /* พิมพ์ ปพ.1 จากคลังไฟล์ พร้อมข้อความ "ออกให้แทนฉบับ..." (ไม่สร้างลายเซ็นหรือตราประทับ) */
+  /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่ทำรายการ (วันนี้) เจ้าหน้าที่เปลี่ยนได้ */
+  const today = () => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const issueDate = d => /^\d{4}-\d\d-\d\d$/.test(d.issueDate || '') ? d.issueDate : today();
+  const thDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+  /* บรรทัด "วันที่ ... เดือน ... พ.ศ. ..." ใต้ลายมือชื่อผู้อำนวยการ (ครึ่งขวาล่างของหน้าสุดท้าย) */
+  const dateLine = ({ items, w, h }) => {
+    const yr = items.filter(i => /^25\d\d$/.test(i.s) && i.x > w * 0.6 && i.y < h * 0.35).sort((a, b) => b.y - a.y)[0];
+    if (!yr) return null;
+    const day = items.filter(i => Math.abs(i.y - yr.y) < 2.5 && i.x > w * 0.6 && i.x < yr.x && /^\d{1,2}$/.test(i.s)).sort((a, b) => a.x - b.x)[0];
+    return day ? { x: day.x, y: yr.y, x2: yr.x + yr.w, h: yr.h } : null;
+  };
+  /* ข้อความเป็นภาพ (ฟอนต์ไทยของเบราว์เซอร์) ขนาดพอดีความสูงที่ต้องการ */
+  const textImage = async (pdf, text, px, color, bold) => {
+    const font = `${bold ? 'bold ' : ''}${px}px Sarabun, "TH Sarabun New", sans-serif`;
+    try { await document.fonts.load(font, text); } catch (e) { /* ใช้ฟอนต์สำรองของเครื่อง */ }
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    g.font = font; c.width = Math.ceil(g.measureText(text).width) + 8; c.height = Math.ceil(px * 1.5);
+    g.font = font; g.fillStyle = color; g.textBaseline = 'alphabetic'; g.fillText(text, 4, Math.round(px * 1.1));
+    return { img: await pdf.embedPng(c.toDataURL('image/png')), w: c.width, h: c.height, base: Math.round(px * 1.1) };
+  };
+
+  /* พิมพ์ ปพ.1 จากคลังไฟล์: เปลี่ยนวันที่ออกเป็นวันที่ทำฉบับแทน และพิมพ์ "ออกให้แทนฉบับ..." (ไม่สร้างลายเซ็นหรือตราประทับ) */
   async function reissue(d) {
     if (!d.sid) return toast('คำร้องนี้ไม่มีเลขประจำตัว จึงค้นไฟล์ ปพ.1 ไม่ได้', 'err');
     try {
-      let rows = must(await sb.from('pp1_files').select('year,room,path').eq('sid', d.sid).order('year', { ascending: false }));
+      let rows = must(await sb.from('pp1_files').select('year,room,path,pp1_set,pp1_no').eq('sid', d.sid).order('year', { ascending: false }));
       const level = (String(d.level).match(/[36]/) || [])[0];
       if (level) rows = rows.filter(r => r.room.startsWith('ม.' + level + '/'));
       if (!rows.length) return toast('ไม่พบไฟล์ ปพ.1 ของเลขประจำตัวและระดับชั้นนี้ ให้นำเข้าไฟล์ก่อน', 'err');
+      const f = rows[0];
+      if (!f.pp1_set || !f.pp1_no) return toast('ไฟล์ ปพ.1 นี้ไม่มีชุดที่/เลขที่ ใช้ไม่ได้ ให้นำเข้าฉบับที่มีเลข ปพ.1', 'err');
       await PPLibs();
-      const blob = must(await sb.storage.from('pp1').download(rows[0].path));
-      const pdf = await PDFLib.PDFDocument.load(await blob.arrayBuffer());
-      const c = document.createElement('canvas'); c.width = 1400; c.height = 90;
-      const g = c.getContext('2d'); g.fillStyle = '#c00000'; g.font = 'bold 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(`ออกให้แทนฉบับ${d.kind} วันที่ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })}`, 700, 45);
-      const mark = await pdf.embedPng(c.toDataURL('image/png'));
-      pdf.getPages().forEach(p => { const { width, height } = p.getSize(), wd = width * 0.55; p.drawImage(mark, { x: (width - wd) / 2, y: height - wd * 90 / 1400 - 6, width: wd, height: wd * 90 / 1400 }); });
+      const bytes = new Uint8Array(await must(await sb.storage.from('pp1').download(f.path)).arrayBuffer());
+      const pdf = await PDFLib.PDFDocument.load(bytes), pages = pdf.getPages();
+      const when = thDate(issueDate(d));
+      /* 1) วันที่ออก: ปิดวันที่เดิมด้วยพื้นขาว แล้วพิมพ์วันที่ใหม่ตรงตำแหน่งเดิม */
+      const src = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+      let line = null, at = pages.length - 1;
+      for (; at >= 0 && !line; at--) line = dateLine(await PPText.pageItems(src, at + 1));
+      if (line) {
+        const pg = pages[at + 1], t = await textImage(pdf, when, 96, '#000'), sc = line.h * 0.75 / 96;
+        pg.drawRectangle({ x: line.x - 2, y: line.y - line.h * 0.25, width: Math.max(line.x2 - line.x, t.w * sc) + 4, height: line.h * 1.1, color: PDFLib.rgb(1, 1, 1) });
+        pg.drawImage(t.img, { x: line.x - 4 * sc, y: line.y - (t.h - t.base) * sc, width: t.w * sc, height: t.h * sc });
+      }
+      /* 2) ข้อความกำกับฉบับแทนที่ขอบบนทุกหน้า */
+      const mark = await textImage(pdf, `ออกให้แทนฉบับ${d.kind} วันที่ ${when}`, 54, '#c00000', true);
+      /* วางในขอบบนเหนือชื่อเอกสาร ไม่ทับข้อความเดิม */
+      pages.forEach(p => { const { width, height } = p.getSize(), ht = 13, wd = ht * mark.w / mark.h; p.drawImage(mark.img, { x: (width - wd) / 2, y: height - ht - 1, width: wd, height: ht }); });
       await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
+      toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
   }
 
@@ -159,6 +192,7 @@
   };
   ACT.pp1print = b => print(find(b.dataset.id));
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
+  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }); };
   FORMS.pp1new = async () => {
     const t = Object.fromEntries(Object.entries(P.draft).map(([k, v]) => [k, String(v).trim()]));
     if (!t.name || !t.level || !t.phone) return toast('กรอกชื่อ ระดับ และโทรศัพท์', 'err');
