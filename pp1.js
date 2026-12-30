@@ -1,7 +1,7 @@
 /* งาน ปพ.1 กรณีชำรุด/สูญหาย (เฉพาะเจ้าหน้าที่) ต้องรัน supabase/pp1.sql ก่อนใช้ */
 (() => {
   const STEPS = ['รับคำร้อง', 'ตรวจหลักฐานครบ', 'นายทะเบียนลงนาม', 'รองผู้อำนวยการลงนาม', 'ผู้อำนวยการอนุมัติ', 'ออก ปพ.1 แทนฉบับเดิมและประทับตรา', 'ส่งมอบแล้ว'];
-  const APPROVED = 4;
+  const CHECKED = 1;
   const DOCS = {
     'สูญหาย': ['ใบแจ้งความ', 'รูปถ่าย', 'สำเนาบัตรประชาชน'],
     'ชำรุด': ['ปพ.1 ฉบับที่ชำรุด', 'รูปถ่าย', 'สำเนาบัตรประชาชน']
@@ -21,6 +21,8 @@
   const must = r => { if (r.error) throw r.error; return r.data; };
   const fail = e => /pp1_/.test(e.message || '') ? 'ยังไม่ได้ตั้งค่าฐานข้อมูล ปพ.1 ให้รันไฟล์ supabase/pp1.sql ใน Supabase ก่อน' : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
   const docsOf = d => [...DOCS[d.kind], ...(d.proxy ? ['หนังสือมอบอำนาจ'] : [])];
+  /* พิมพ์ฉบับแทนได้เมื่อตรวจหลักฐานครบ แล้วนำไปลงนามจริงบนกระดาษ */
+  const canPrint = d => d.step >= CHECKED && complete(d);
   const complete = d => docsOf(d).every(x => d.docs.includes(x));
 
   async function load() {
@@ -51,7 +53,7 @@
         <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${d.step >= APPROVED ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>`;
   }
   const pp6List = () => {
@@ -135,9 +137,10 @@
   async function reissue(d) {
     if (!d.sid) return toast('คำร้องนี้ไม่มีเลขประจำตัว จึงค้นไฟล์ ปพ.1 ไม่ได้', 'err');
     try {
-      let rows = must(await sb.from('pp1_files').select('year,room,path,pp1_set,pp1_no').eq('sid', d.sid).order('year', { ascending: false }));
+      let rows = must(await sb.from('pp1_files').select('year,room,path,pp1_set,pp1_no,scan').eq('sid', d.sid).order('year', { ascending: false }));
       const level = (String(d.level).match(/[36]/) || [])[0];
       if (level) rows = rows.filter(r => r.room.startsWith('ม.' + level + '/'));
+      if (rows.some(r => r.year === d.gradYear)) rows = rows.filter(r => r.year === d.gradYear);
       if (!rows.length) return toast('ไม่พบไฟล์ ปพ.1 ของเลขประจำตัวและระดับชั้นนี้ ให้นำเข้าไฟล์ก่อน', 'err');
       const f = rows[0];
       if (!f.pp1_set || !f.pp1_no) return toast('ไฟล์ ปพ.1 นี้ไม่มีชุดที่/เลขที่ ใช้ไม่ได้ ให้นำเข้าฉบับที่มีเลข ปพ.1', 'err');
@@ -146,9 +149,10 @@
       const pdf = await PDFLib.PDFDocument.load(bytes), pages = pdf.getPages();
       const when = thDate(issueDate(d));
       /* 1) วันที่ออก: ปิดวันที่เดิมด้วยพื้นขาว แล้วพิมพ์วันที่ใหม่ตรงตำแหน่งเดิม */
+      const filled = f.scan ? await PPScan.fill(pdf, f.scan, textImage, when, { registrar: signers().registrar?.name, director: S.settings.director }) : false;
       const src = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
       let line = null, at = pages.length - 1;
-      for (; at >= 0 && !line; at--) line = dateLine(await PPText.pageItems(src, at + 1));
+      for (; !f.scan && at >= 0 && !line; at--) line = dateLine(await PPText.pageItems(src, at + 1));
       if (line) {
         const pg = pages[at + 1], t = await textImage(pdf, when, 96, '#000'), sc = line.h * 0.75 / 96;
         pg.drawRectangle({ x: line.x - 2, y: line.y - line.h * 0.25, width: Math.max(line.x2 - line.x, t.w * sc) + 4, height: line.h * 1.1, color: PDFLib.rgb(1, 1, 1) });
@@ -159,13 +163,13 @@
       /* วางในขอบบนเหนือชื่อเอกสาร ไม่ทับข้อความเดิม */
       pages.forEach(p => { const { width, height } = p.getSize(), ht = 13, wd = ht * mark.w / mark.h; p.drawImage(mark.img, { x: (width - wd) / 2, y: height - ht - 1, width: wd, height: ht }); });
       await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
-      toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line ? 'ok' : 'err');
+      toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line || filled ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line || filled ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
   }
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp1', '📄 ปพ.1 ชำรุด/สูญหาย']);
   const archiveView = PPArchive('pp1', 'ปพ.1');
-  VIEW_FN.pp1 = () => view() + (CLOUD ? `<div style="margin-top:16px">${archiveView()}</div>` : '');
+  VIEW_FN.pp1 = () => view() + (CLOUD ? `<div style="margin-top:16px">${archiveView()}${PPScan.view()}</div>` : '');
   const pp6View = VIEW_FN.pp6;
   VIEW_FN.pp6 = () => pp6View() + pp6List();
   ACT.pp6next = b => change(find(b.dataset.id), n => { n.step++; });
@@ -189,6 +193,12 @@
     const d = find(b.dataset.id);
     if (!complete(d)) return toast('หลักฐานยังไม่ครบ', 'err');
     change(d, n => { n.step++; });
+  };
+  /* จากผลค้นหา: เติมข้อมูลลงแบบรับคำร้อง */
+  ACT.pp1use = b => {
+    const x = b.dataset;
+    Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
+    render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
   };
   ACT.pp1print = b => print(find(b.dataset.id));
   ACT.pp1reissue = b => reissue(find(b.dataset.id));

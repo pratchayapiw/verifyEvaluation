@@ -20,3 +20,6 @@ create policy "pp1: staff manage" on storage.objects for all to authenticated
 -- ชุดที่ / เลขที่ ปพ.1 ที่อ่านจากหัวกระดาษตอนนำเข้า (ไฟล์ที่ไม่มีเลขจะไม่ถูกนำเข้า)
 alter table public.pp1_files add column if not exists pp1_set text;
 alter table public.pp1_files add column if not exists pp1_no text;
+
+-- ปพ.1 แบบสแกน: ช่องลงนามว่างหรือไม่ และตำแหน่งที่จะพิมพ์ชื่อ/วันที่ (ว่าง = ไฟล์จากโปรแกรม)
+alter table public.pp1_files add column if not exists scan jsonb;

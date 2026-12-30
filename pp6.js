@@ -39,7 +39,7 @@ function archive(k, label) {
     if (!CLOUD) return `<div class="card"><h2>${label}</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>`;
     const rooms = [1, 2, 3, 4, 5, 6].flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
     return `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
-      <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
+      <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว${k === 'pp1' ? ' หรือเลขที่ ปพ.1' : ''} (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
       <textarea id="${k}-q" rows="2" data-in="${k}q">${esc(P.q)}</textarea>
       <div class="row" style="margin-top:10px">
         <label>ห้อง <select data-ch="${k}room"><option value="">ทุกห้อง</option>${rooms.map(r => `<option ${P.room === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
@@ -48,8 +48,8 @@ function archive(k, label) {
       <p role="status">${esc(P.msg)}</p>
       ${P.rows.length ? `<div class="row"><button type="button" class="btn btn-blue sm" data-act="${k}all">เลือกทั้งหมด</button>
         <button type="button" class="btn btn-primary sm" data-act="${k}get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
-      <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th>' : ''}</tr></thead><tbody>
-      ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td>` : ''}</tr>`).join('')}
+      <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th><th></th>' : ''}</tr></thead><tbody>
+      ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}</div>
     <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
       <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
@@ -68,6 +68,11 @@ function archive(k, label) {
       if (words.length) {
         sids = new Set();
         for (const w of words) {
+          /* ปพ.1 ค้นด้วยเลขที่ ปพ.1 (6-7 หลัก) ได้ */
+          if (k === 'pp1' && /^\d{6,7}$/.test(w)) {
+            const hit = must(await sb.from('pp1_files').select('sid').eq('pp1_no', w));
+            if (hit.length) { hit.forEach(x => sids.add(x.sid)); continue; }
+          }
           if (/^\d+$/.test(w)) { sids.add(w); continue; }
           let q = sb.from('pp6_names').select('sid');
           w.split(/\s+/).forEach(part => { q = q.ilike('name', '%' + part.replace(/[%_\\]/g, '\\$&') + '%'); });
@@ -87,7 +92,7 @@ function archive(k, label) {
         const names = new Map(must(await sb.from('pp6_names').select('sid,name').in('sid', [...new Set(rows.map(r => r.sid))])).map(x => [x.sid, x.name]));
         rows.forEach(r => { r.name = names.get(r.sid); });
       }
-      words.filter(w => /^\d+$/.test(w) && !rows.some(r => r.sid === w)).forEach(w => missing.push(w));
+      words.filter(w => /^\d+$/.test(w) && !rows.some(r => r.sid === w || r.pp1_no === w)).forEach(w => missing.push(w));
       P.rows = rows;
       if (words.length) rows.forEach(r => P.picked.add(key(r)));
       P.msg = `พบ ${rows.length} รายการ` + (rows.length === 500 ? ' (แสดงสูงสุด 500)' : '') + (missing.length ? ' · ไม่พบ: ' + missing.join(', ') : '');
