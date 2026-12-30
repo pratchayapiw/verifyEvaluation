@@ -31,7 +31,9 @@ function archive(k, label) {
     const set = top.find(i => /^\d{5}$/.test(i.s)), no = top.find(i => /^\d{6,7}$/.test(i.s));
     return set && no ? { set: set.s, no: no.s } : null;
   };
-  window.PPText = { pageItems, pp1Head };
+  /* ปพ.1: สรุปหน่วยกิต/เกรดเฉลี่ยด้านหลังมีตัวเลขหรือไม่ (ไม่นับคำอธิบายเกณฑ์ท้ายหน้า) */
+  const pp1Summary = ({ items, h }) => items.some(i => i.y > h * 0.3 && /\d\.\d/.test(i.s));
+  window.PPText = { pageItems, pp1Head, pp1Summary };
   const fail = e => new RegExp(k + '_|bucket', 'i').test(e.message || '') ? `ยังไม่ได้ตั้งค่าฐานข้อมูล ${label} ให้รันไฟล์ supabase/${k === 'pp6' ? 'pp6' : 'pp1_files'}.sql ใน Supabase ก่อน` : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
   const must = r => { if (r.error) throw r.error; return r.data; };
 
@@ -52,7 +54,7 @@ function archive(k, label) {
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}</div>
     <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
-      <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
+      <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือรายคน ปพ.1-2568-09502.pdf'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
       <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
   }
@@ -121,11 +123,14 @@ function archive(k, label) {
       await libs();
       for (const file of files) {
         const m = file.name.match(/(25\d\d)-?ม\.?\s*(\d)-ห้อง-?\s*(\d+)/);
-        if (!m) { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
-        const [, year, level, room] = m, bytes = new Uint8Array(await file.arrayBuffer());
+        /* ปพ.1 รายคน: ปพ.1-2568-09502.pdf ห้องอ่านจากหัวกระดาษ เช่น 17:6/5 */
+        const one1 = k === 'pp1' && !m && file.name.match(/(25\d\d)-(\d{4,6})(?=\D*\.pdf$)/i);
+        if (!m && !one1) { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
+        let [, year, level, room] = m || [0, one1[1]];
+        const bytes = new Uint8Array(await file.arrayBuffer());
         const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
         const src = await PDFLib.PDFDocument.load(bytes);
-        const pages = new Map(), heads = new Map();
+        const pages = new Map(), heads = new Map(), lasts = new Map();
         let current;
         for (let p = 1; p <= doc.numPages; p++) {
           const pg = await pageItems(doc, p), items = pg.items.map(i => i.s);
@@ -137,6 +142,8 @@ function archive(k, label) {
             if (j >= 0) { current = items[j + 1]; if (!heads.has(current)) heads.set(current, pp1Head(pg)); }
             sid = current;
           }
+          if (one1 && !level) { const c = items.map(t => t.match(/^\d{1,2}:([1-6])\/(\d{1,2})$/)).find(Boolean); if (c) [, level, room] = c; }
+          if (sid) lasts.set(sid, pg);
           if (!sid) { problems.push(`${file.name} หน้า ${p} (ไม่พบเลขประจำตัว)`); continue; }
           pages.set(sid, [...(pages.get(sid) || []), p - 1]);
         }
@@ -145,6 +152,8 @@ function archive(k, label) {
         const usual = sizes.slice().sort((a, b) => sizes.filter(x => x === b).length - sizes.filter(x => x === a).length)[0];
         /* ปพ.1 ต้องมีชุดที่และเลขที่ ไฟล์ที่ไม่มีเลข (ยังไม่ได้ออกเลข) ใช้ไม่ได้ */
         if (k === 'pp1' && pages.size && ![...heads.values()].some(Boolean)) { problems.push(`${file.name} (ไม่มีชุดที่/เลขที่ ปพ.1 ใช้ไม่ได้ ไม่ได้นำเข้า)`); continue; }
+        if (one1 && (pages.size !== 1 || !pages.has(one1[2]))) { problems.push(`${file.name} (เลขประจำตัวในไฟล์ไม่ตรงกับชื่อไฟล์ ไม่ได้นำเข้า)`); continue; }
+        if (one1 && !level) { problems.push(`${file.name} (อ่านห้องจากหัวกระดาษไม่ได้ ไม่ได้นำเข้า)`); continue; }
         for (const [sid, idx] of pages) {
           if (k === 'pp1' && idx.length !== usual) { problems.push(`${file.name} เลขประจำตัว ${sid} (จำนวนหน้าผิดปกติ ไม่ได้นำเข้า)`); continue; }
           const head = heads.get(sid);
@@ -154,7 +163,14 @@ function archive(k, label) {
           (await one.copyPages(src, idx)).forEach(p => one.addPage(p));
           const path = `${year}/${sid}.pdf`;
           must(await sb.storage.from(k).upload(path, new Blob([await one.save()], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' }));
-          must(await sb.from(k + '_files').upsert({ sid, year, room: `ม.${level}/${room}`, path, updated_at: new Date().toISOString(), ...(k === 'pp1' ? { pp1_set: head.set, pp1_no: head.no } : {}) }));
+          must(await sb.from(k + '_files').upsert({ sid, year, room: `ม.${level}/${room}`, path, updated_at: new Date().toISOString(), ...(k === 'pp1' ? { pp1_set: head.set, pp1_no: head.no, scan: null } : {}) }));
+          if (k === 'pp1') {
+            /* ใช้ชื่อจากฐานข้อมูลผู้สำเร็จการศึกษา ถ้ายังไม่มีในรายชื่อค้นหา */
+            const st = (S.students || []).find(x => x.sid === sid && String(x.level).includes(level));
+            if (st) must(await sb.from('pp6_names').upsert({ sid, name: `${st.prefix || ''}${st.fname} ${st.lname}`.trim() }, { onConflict: 'sid', ignoreDuplicates: true }));
+            if (st && st.pp1No && st.pp1No !== head.no) problems.push(`${sid} (เลขที่ ปพ.1 ในไฟล์ ${head.no} ไม่ตรงกับฐานข้อมูล ${st.pp1No})`);
+            if (!pp1Summary(lasts.get(sid))) problems.push(`${sid} (ด้านหลังไม่มีหน่วยกิต/เกรดเฉลี่ย ค้นหาได้ แต่พิมพ์ฉบับแทนไม่ได้)`);
+          }
           done++;
         }
       }

@@ -151,6 +151,7 @@
       /* 1) วันที่ออก: ปิดวันที่เดิมด้วยพื้นขาว แล้วพิมพ์วันที่ใหม่ตรงตำแหน่งเดิม */
       const filled = f.scan ? await PPScan.fill(pdf, f.scan, textImage, when, { registrar: signers().registrar?.name, director: S.settings.director }) : false;
       const src = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+      if (!f.scan && !PPText.pp1Summary(await PPText.pageItems(src, pages.length))) return toast('ไฟล์ ปพ.1 นี้ด้านหลังไม่มีหน่วยกิต/เกรดเฉลี่ย/วันอนุมัติจบ พิมพ์ฉบับแทนไม่ได้ ให้ส่งออกไฟล์ใหม่จากโปรแกรมแล้วนำเข้าอีกครั้ง', 'err');
       let line = null, at = pages.length - 1;
       for (; !f.scan && at >= 0 && !line; at--) line = dateLine(await PPText.pageItems(src, at + 1));
       if (line) {
