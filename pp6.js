@@ -124,7 +124,7 @@ function archive(k, label) {
       for (const file of files) {
         const m = file.name.match(/(25\d\d)-?ม\.?\s*(\d)-ห้อง-?\s*(\d+)/);
         /* ปพ.1 รายคน: ปพ.1-2568-09502.pdf ห้องอ่านจากหัวกระดาษ เช่น 17:6/5 */
-        const one1 = k === 'pp1' && !m && file.name.match(/(25\d\d)-(\d{4,6})(?=\D*\.pdf$)/i);
+        const one1 = k === 'pp1' && !m && file.name.match(/(25\d\d)-(\d{4,6})(?:[ _]*\(?\d{1,2}\)?)?\.pdf$/i);
         if (!m && !one1) { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
         let [, year, level, room] = m || [0, one1[1]];
         const bytes = new Uint8Array(await file.arrayBuffer());
