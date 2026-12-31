@@ -36,20 +36,81 @@ $$;
 create or replace function public.pp6_norm(t text) returns text language sql immutable set search_path = public as $$
   select regexp_replace(regexp_replace(btrim(coalesce(t, '')), '^(เด็กหญิง|เด็กชาย|นางสาว|นาย|นาง|ด\.\s*ญ\.|ด\.\s*ช\.|น\.\s*ส\.)\s*', ''), '\s+', ' ', 'g');
 $$;
--- ข้อมูลนักเรียนปัจจุบัน 1 คน เมื่อเลขและชื่อตรงกัน (null = ไม่ตรงหรือไม่ใช่นักเรียนปัจจุบัน) ปี/ภาคเรียนมาจากไฟล์ ปพ.6 ที่มีจริง
+-- วันที่ย้ายสถานศึกษา (เจ้าหน้าที่บันทึก) มีวันที่ = พ้นสถานภาพนักเรียน
+alter table public.pp6_roster add column if not exists left_at date;
+
+-- ปีการศึกษาของรายชื่อปัจจุบัน: ปีล่าสุดที่มีรายชื่อ (ต้นปีการศึกษาใหม่ที่ยังไม่ได้นำเข้า ใช้ปีก่อนไปพลาง)
+create or replace function public.pp6_cur_year() returns text language sql stable security definer set search_path = public as $$
+  select max(year) from pp6_roster where year <= pp6_year()::text;
+$$;
+-- ผู้สำเร็จการศึกษา: วันที่จบล่าสุดของเลขประจำตัวนี้
+create or replace function public.pp6_grad(p_sid text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('date', data ->> 'gradDate', 'level', data ->> 'level', 'name', btrim(concat(data ->> 'prefix', data ->> 'fname', ' ', data ->> 'lname'))) from students
+  where ltrim(data ->> 'sid', '0') = ltrim(p_sid, '0') and data ->> 'gradDate' ~ '^\d{4}-\d\d-\d\d$' and data ->> 'gradDate' <= to_char(now() at time zone 'Asia/Bangkok', 'YYYY-MM-DD')
+  order by data ->> 'gradDate' desc limit 1;
+$$;
+create or replace function public.pp6_same(p_full text, p_name text) returns boolean language sql immutable set search_path = public as $$
+  select length(replace(coalesce(p_name, ''), ' ', '')) >= 2
+    and (split_part(pp6_norm(p_full), ' ', 1) in (btrim(p_name), pp6_norm(p_name)) or replace(pp6_norm(p_full), ' ', '') = replace(pp6_norm(p_name), ' ', ''));
+$$;
+-- สถานะของเลขประจำตัว: null = นักเรียนปัจจุบัน, ไม่เช่นนั้น {left, date} (ย้าย / สำเร็จการศึกษา / ไม่มีในรายชื่อปีปัจจุบัน)
+create or replace function public.pp6_gone(p_sid text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r pp6_roster; g jsonb := pp6_grad(p_sid); cur text := pp6_cur_year(); gy int;
+begin
+  select * into r from pp6_roster where ltrim(sid, '0') = ltrim(p_sid, '0') and year <= cur order by year desc limit 1;
+  if r.left_at is not null then return jsonb_build_object('left', 'ย้ายสถานศึกษา', 'date', r.left_at); end if;
+  -- ปีการศึกษาที่จบ ต้องไม่ก่อนรายชื่อล่าสุด (จบ ม.3 แล้วเรียนต่อ ม.4 ยังเป็นนักเรียนปัจจุบัน)
+  gy := left(g ->> 'date', 4)::int + case when substr(g ->> 'date', 6, 2)::int < 5 then 542 else 543 end;
+  if g is not null and (r.sid is null or gy > r.year::int and r.year < cur or gy >= r.year::int and r.room like (g ->> 'level') || '/%') then
+    return jsonb_build_object('left', 'ผู้สำเร็จการศึกษา', 'date', g ->> 'date'); end if;
+  if r.sid is null or r.year < cur then return jsonb_build_object('left', 'ไม่มีชื่อในรายชื่อนักเรียนปัจจุบัน', 'date', null); end if;
+  return null;
+end $$;
+-- ข้อมูลนักเรียนปัจจุบัน 1 คน เมื่อเลขและชื่อตรงกัน (null = ไม่ตรงหรือไม่ใช่นักเรียนปัจจุบัน)
+-- แสดงปีปัจจุบันและย้อนหลังรวม 3 ปีการศึกษา เฉพาะภาคเรียนที่มีไฟล์ ปพ.6
 create or replace function public.pp6_student(p_sid text, p_name text) returns jsonb
 language sql stable security definer set search_path = public as $$
   with cur as (
     select r.* from pp6_roster r
-    where p_sid ~ '^\d{4,6}$' and ltrim(r.sid, '0') = ltrim(p_sid, '0') and r.year = pp6_year()::text
-      and length(replace(coalesce(p_name, ''), ' ', '')) >= 2
-      and (split_part(pp6_norm(r.name), ' ', 1) in (btrim(p_name), pp6_norm(p_name)) or replace(pp6_norm(r.name), ' ', '') = replace(pp6_norm(p_name), ' ', ''))
+    where p_sid ~ '^\d{4,6}$' and ltrim(r.sid, '0') = ltrim(p_sid, '0') and r.year = pp6_cur_year() and pp6_same(r.name, p_name)
+      and pp6_gone(p_sid) is null
     limit 1),
   hist as (
-    select f.year, f.room, jsonb_agg(f.term order by f.term) as terms from pp6_files f, cur where f.sid = cur.sid and f.term in ('1', '2') group by f.year, f.room)
-  select jsonb_build_object('sid', cur.sid, 'name', cur.name, 'room', cur.room, 'years',
-    coalesce((select jsonb_agg(jsonb_build_object('year', year, 'room', room, 'terms', terms) order by year, terms) from hist), '[]'::jsonb)) from cur;
+    select f.year, f.room, jsonb_agg(f.term order by f.term) as terms from pp6_files f, cur
+    where f.sid = cur.sid and f.term in ('1', '2') and f.year <= cur.year and f.year::int > cur.year::int - 3 group by f.year, f.room)
+  select jsonb_build_object('sid', cur.sid, 'name', cur.name, 'room', cur.room, 'year', cur.year,
+    'now', case when cur.year = pp6_year()::text then case when extract(month from now() at time zone 'Asia/Bangkok') between 5 and 10 then '1' else '2' end || '/' || cur.year end,
+    'years', coalesce((select jsonb_agg(jsonb_build_object('year', year, 'room', room, 'terms', terms) order by year desc, terms desc) from hist), '[]'::jsonb)) from cur;
 $$;
+-- ผู้ที่พ้นสถานภาพนักเรียน เมื่อเลขและชื่อตรงกัน: คืนสถานะและวันที่ ไม่คืนรายการ ปพ.6
+create or replace function public.pp6_left(p_sid text, p_name text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('sid', n.sid, 'name', n.name) || pp6_gone(p_sid) from (
+    select sid, name, year from pp6_roster where ltrim(sid, '0') = ltrim(p_sid, '0')
+    union all select p_sid, pp6_grad(p_sid) ->> 'name', '0') n
+  where p_sid ~ '^\d{4,6}$' and pp6_same(n.name, p_name) and pp6_gone(p_sid) is not null order by n.year desc limit 1;
+$$;
+-- เจ้าหน้าที่: สถานะของหลายเลขประจำตัว {"01234": {left, date}} เฉพาะผู้ที่ย้ายหรือสำเร็จการศึกษาแล้ว
+create or replace function public.pp6_states(p_sids text[]) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not coalesce(is_staff(), false) then raise exception 'เฉพาะเจ้าหน้าที่'; end if;
+  return coalesce((select jsonb_object_agg(x, pp6_gone(x)) from (select distinct unnest(p_sids[1:500]) x) q where pp6_gone(x) ->> 'date' is not null), '{}'::jsonb);
+end $$;
+-- เจ้าหน้าที่: บันทึกวันที่ย้ายสถานศึกษา (p_date ว่าง = ยกเลิก) คืนชื่อนักเรียน
+create or replace function public.pp6_set_left(p_sid text, p_date date) returns text language plpgsql security definer set search_path = public as $$
+declare r pp6_roster;
+begin
+  if not coalesce(is_staff(), false) then raise exception 'เฉพาะเจ้าหน้าที่'; end if;
+  if p_date > (now() at time zone 'Asia/Bangkok')::date then raise exception 'วันที่ย้ายต้องไม่เกินวันนี้'; end if;
+  select * into r from pp6_roster where ltrim(sid, '0') = ltrim(p_sid, '0') order by year desc limit 1;
+  if r.sid is null and p_date is not null then
+    insert into pp6_roster(sid, year, room, name) select f.sid, f.year, f.room, n.name from pp6_files f join pp6_names n on n.sid = f.sid
+      where ltrim(f.sid, '0') = ltrim(p_sid, '0') order by f.year desc, f.term desc limit 1 returning * into r;
+  end if;
+  if r.sid is null then raise exception 'ไม่พบเลขประจำตัว % ในรายชื่อ ปพ.6', p_sid; end if;
+  update pp6_roster set left_at = p_date where sid = r.sid and year = r.year;
+  return r.name;
+end $$;
 create or replace function public.pp6_who() returns text language sql stable set search_path = public as $$
   select md5(coalesce(h ->> 'cf-connecting-ip', split_part(h ->> 'x-forwarded-for', ',', 1), '-')) from (select nullif(current_setting('request.headers', true), '')::jsonb h) x;
 $$;
@@ -69,10 +130,10 @@ declare res jsonb; bad int;
 begin
   if jsonb_typeof(p) is distinct from 'array' or jsonb_array_length(p) not between 1 and 100 then raise exception 'ค้นได้ครั้งละ 1–100 คน'; end if;
   perform pp6_guard();
-  if not exists (select 1 from pp6_roster where year = pp6_year()::text) then
+  if pp6_cur_year() is null then
     raise exception 'โรงเรียนยังไม่ได้นำเข้ารายชื่อนักเรียนปีการศึกษา % กรุณาติดต่องานวัดผล', pp6_year();
   end if;
-  select jsonb_agg(pp6_student(btrim(e ->> 'sid'), left(e ->> 'name', 120)) order by o) into res from jsonb_array_elements(p) with ordinality x(e, o);
+  select jsonb_agg(coalesce(pp6_student(btrim(e ->> 'sid'), left(e ->> 'name', 120)), pp6_left(btrim(e ->> 'sid'), left(e ->> 'name', 120))) order by o) into res from jsonb_array_elements(p) with ordinality x(e, o);
   select count(*) into bad from jsonb_array_elements(res) e where e = 'null'::jsonb;
   if bad > 0 then insert into pp6_lookup_fail (who, n) values (pp6_who(), bad); end if;
   return res;
@@ -144,6 +205,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ฟังก์ชันภายใน: ผู้ใช้เว็บเรียกตรงไม่ได้
-revoke all on function public.pp6_year(), public.pp6_norm(text), public.pp6_student(text, text), public.pp6_who(), public.pp6_guard() from public, anon, authenticated;
+revoke all on function public.pp6_year(), public.pp6_norm(text), public.pp6_student(text, text), public.pp6_cur_year(), public.pp6_grad(text), public.pp6_same(text, text), public.pp6_gone(text), public.pp6_left(text, text), public.pp6_who(), public.pp6_guard() from public, anon, authenticated;
 revoke all on function public.pp6_public_lookup(jsonb), public.pp6_public_submit(jsonb), public.pp6_public_status(text, text) from public;
 grant execute on function public.pp6_public_lookup(jsonb), public.pp6_public_submit(jsonb), public.pp6_public_status(text, text) to anon, authenticated;
+revoke all on function public.pp6_states(text[]), public.pp6_set_left(text, date) from public, anon;
+grant execute on function public.pp6_states(text[]), public.pp6_set_left(text, date) to authenticated;

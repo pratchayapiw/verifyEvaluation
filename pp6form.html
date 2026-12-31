@@ -26,8 +26,8 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
 <p class="w mu" id="idnote" hidden>วันรับเอกสาร ให้นำบัตรประจำตัวประชาชนของผู้ยื่นมาแสดงต่อเจ้าหน้าที่</p>
 </div></section>
 <section><h2>2. นักเรียนและ ปพ.6 ที่ขอ <span id="cnt"></span></h2>
-<p class="mu" style="margin:0 0 12px">ขอได้เฉพาะผู้ที่มีสถานะเป็นนักเรียนปัจจุบันของโรงเรียนวรราชาทินัดดามาตุวิทยา</p>
-<div id="bulk" hidden></div><div id="kids"></div>
+<p class="mu" style="margin:0 0 12px">ขอได้เฉพาะผู้ที่มีสถานะเป็นนักเรียนปัจจุบันของโรงเรียนวรราชาทินัดดามาตุวิทยา ย้อนหลังได้ 3 ปีการศึกษา และแสดงเฉพาะภาคเรียนที่มีข้อมูล ปพ.6</p>
+<div id="bulk" hidden></div><div id="kids"></div><div id="gone" role="status"></div>
 <div id="find"><div class="g"><div><label for="sid">เลขประจำตัวนักเรียน</label><input id="sid" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="เช่น 01234"></div>
 <div><label for="fn">ชื่อจริงของนักเรียน</label><input id="fn" maxlength="120" autocomplete="off" placeholder="ไม่ต้องใส่นามสกุล"></div></div>
 <button type="button" class="b2" id="look" style="margin-top:12px">ค้นหาข้อมูลนักเรียน</button>
@@ -58,14 +58,17 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
   const MAX = 100, esc = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const multi = () => $('relation').value !== 'นักเรียน', F = ['relation', 'phone', 'asker', 'reason', 'copies'];
   /* kids = ข้อมูลที่ฐานข้อมูลตอบกลับ + key (ชื่อที่กรอก ใช้ยืนยันอีกครั้งตอนส่ง) + on = Set("2568/1") */
-  let kids = [], tried = '';
+  let kids = [], gone = [], tried = '';
+  /* ผู้ที่พ้นสถานภาพนักเรียน: แสดงสถานะและวันที่ เลือกรายการไม่ได้ */
+  const day = d => new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+  const showGone = () => { $('gone').innerHTML = gone.map(g => `<div class="st"><span>${esc(g.sid)}</span><div class="kn">${esc(g.name)}</div><p style="margin:6px 0 0"><b>สถานะ: ${esc(g.left)}${g.date ? ' ณ วันที่ ' + day(g.date) : ''}</b></p><p class="er">พ้นสถานภาพนักเรียนโรงเรียนวรราชาทินัดดามาตุวิทยา จึงขอหรือดาวน์โหลด ปพ.6 ไม่ได้ ${g.date ? 'หากข้อมูลไม่ถูกต้อง' : 'หากยังเรียนอยู่'} กรุณาติดต่องานวัดผล</p></div>`).join(''); };
   const all = k => k.years.flatMap(y => y.terms.map(t => `${y.year}/${t}`)), box = (id, on, attr, t) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${attr} ${on ? 'checked' : ''}><span>${t}</span></label>`;
   const draw = () => {
-    $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="${esc(k.name)}"><div class="sh"><div><span>${esc(k.sid)}</span><div class="kn">${esc(k.name)}</div>ปัจจุบันอยู่ชั้น ${esc(k.room)}</div><button type="button" class="b2" data-del="${i}" aria-label="นำ ${esc(k.name)} ออก">${multi() ? 'ลบ' : 'เปลี่ยน'}</button></div>
-${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอทั้งหมด</b>') : '<p class="er">ยังไม่มีไฟล์ ปพ.6 ของนักเรียนคนนี้ กรุณาติดต่องานวัดผล</p>'}${k.years.map(y => `<div class="yr"><b>${esc(y.room)} ปีการศึกษา ${esc(y.year)}</b><div class="ts">${y.terms.map(t => box(`k${i}y${y.year}t${t}`, k.on.has(`${y.year}/${t}`), `data-k="${i}" data-p="${esc(y.year)}/${t}"`, `ภาคเรียนที่ ${t}`)).join('')}</div></div>`).join('')}<p class="er" id="e${i}"></p></div>`).join('');
+    $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="${esc(k.name)}"><div class="sh"><div><span>${esc(k.sid)}</span><div class="kn">${esc(k.name)}</div>ปัจจุบัน ${esc(k.now || k.year)} อยู่ชั้น ${esc(k.room)}</div><button type="button" class="b2" data-del="${i}" aria-label="นำ ${esc(k.name)} ออก">${multi() ? 'ลบ' : 'เปลี่ยน'}</button></div>
+${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอทั้งหมด</b>') : '<p class="er">ยังไม่มีไฟล์ ปพ.6 ของนักเรียนคนนี้ กรุณาติดต่องานวัดผล</p>'}${k.years.map(y => `<div class="yr"><b>${esc(y.room)}</b><div class="ts">${y.terms.map(t => box(`k${i}y${y.year}t${t}`, k.on.has(`${y.year}/${t}`), `data-k="${i}" data-p="${esc(y.year)}/${t}"`, `ภาคเรียนที่ ${t}/${esc(y.year)}`)).join('')}</div></div>`).join('')}<p class="er" id="e${i}"></p></div>`).join('');
     const ps = [...new Set(kids.flatMap(all))].sort();
     $('bulk').hidden = kids.length < 2;
-    $('bulk').innerHTML = kids.length < 2 ? '' : `<div class="st"><b>ติ๊กให้ทุกคนพร้อมกัน</b><div class="ts">${ps.map(p => box('b' + p.replace('/', 't'), kids.every(k => !all(k).includes(p) || k.on.has(p)), `data-bulk="${p}"`, `ปี ${p.slice(0, 4)} ภาคเรียนที่ ${p.slice(5)}`)).join('')}</div></div>`;
+    $('bulk').innerHTML = kids.length < 2 ? '' : `<div class="st"><b>ติ๊กให้ทุกคนพร้อมกัน</b><div class="ts">${ps.map(p => box('b' + p.replace('/', 't'), kids.every(k => !all(k).includes(p) || k.on.has(p)), `data-bulk="${p}"`, `ภาคเรียนที่ ${p.slice(5)}/${p.slice(0, 4)}`)).join('')}</div></div>`;
     $('cnt').textContent = multi() && kids.length ? `(${kids.length} คน)` : '';
     $('find').hidden = kids.length >= (multi() ? MAX : 1); $('many').hidden = !multi();
   };
@@ -79,9 +82,9 @@ ${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`,
   const lookup = async (list, btn) => {
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังค้นหา…'; $('pmsg').textContent = '';
     try {
-      const r = await rpc('pp6_public_lookup', { p: list }), miss = [];
-      r.forEach((x, i) => { if (!x) miss.push(list[i]); else if (!kids.some(k => k.sid === x.sid)) kids.push({ ...x, key: list[i].name, on: new Set() }); });
-      draw(); return miss;
+      const r = await rpc('pp6_public_lookup', { p: list }), miss = []; gone = [];
+      r.forEach((x, i) => { if (!x) miss.push(list[i]); else if (x.left) gone.push(x); else if (!kids.some(k => k.sid === x.sid)) kids.push({ ...x, key: list[i].name, on: new Set() }); });
+      draw(); showGone(); return miss;
     } catch (x) { $('pmsg').textContent = net(x); return null; } finally { btn.disabled = false; btn.textContent = old; }
   };
   $('look').onclick = async () => {
@@ -91,7 +94,8 @@ ${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`,
     tried = sid + '|' + name;
     if (kids.some(k => +k.sid === +sid)) { $('pmsg').textContent = 'มีนักเรียนคนนี้ในรายชื่อแล้ว'; return; }
     const miss = await lookup([{ sid, name }], $('look')); if (!miss) return;
-    if (miss.length) { $('pmsg').textContent = 'ไม่พบข้อมูล: เลขประจำตัวกับชื่อไม่ตรงกัน หรือไม่ใช่นักเรียนปัจจุบัน ถ้าแน่ใจว่าถูกต้องให้ติดต่องานวัดผล'; return; }
+    if (miss.length) { $('pmsg').textContent = 'ไม่พบข้อมูล: เลขประจำตัวกับชื่อไม่ตรงกัน หรือไม่มีในรายชื่อ ถ้าแน่ใจว่าถูกต้องให้ติดต่องานวัดผล'; return; }
+    if (gone.length) return;
     $('sid').value = $('fn').value = ''; ($('all' + (kids.length - 1)) || $('reason')).focus();
   };
   /* กรอกครบทั้งเลขและชื่อแล้วค้นให้เอง (ไม่ค้นซ้ำค่าเดิม) */
@@ -105,7 +109,7 @@ ${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`,
     const over = list.splice(MAX - kids.length); if (!list.length) { $('pmsg').textContent = bad.length || over.length ? 'อ่านรายชื่อไม่ได้หรือเกิน 100 คน' : 'วางรายชื่อก่อน'; return; }
     const n = kids.length, miss = await lookup(list, $('dopaste')); if (!miss) return;
     const left = [...miss, ...over].map(x => `${x.sid} ${x.name}`).concat(bad); $('paste').value = left.join('\n');
-    $('pmsg').textContent = `พบ ${kids.length - n} คน` + (left.length ? ` · ไม่พบหรือเพิ่มไม่ได้ ${left.length} คน (ยังอยู่ในช่องที่วาง)` : '');
+    $('pmsg').textContent = `พบ ${kids.length - n} คน` + (gone.length ? ` · พ้นสถานภาพนักเรียน ${gone.length} คน` : '') + (left.length ? ` · ไม่พบหรือเพิ่มไม่ได้ ${left.length} คน (ยังอยู่ในช่องที่วาง)` : '');
   };
   const rules = { phone: v => /^0\d{8,9}$/.test(v.replace(/\D/g, '')) || 'กรอกเบอร์โทร 9–10 หลัก', asker: v => !multi() || v.length >= 4 || 'กรอกชื่อผู้ยื่นคำร้อง', reason: v => !!v || 'กรอกเหตุผล' };
   const mark = (el, m) => { let e = $(el.id + '-er'); if (m === true) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); e && e.remove(); return; } el.setAttribute('aria-invalid', 'true'); if (!e) { e = document.createElement('p'); e.id = el.id + '-er'; e.className = 'er'; el.after(e); el.setAttribute('aria-describedby', e.id); } e.textContent = m; };
@@ -127,7 +131,7 @@ ${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`,
     } catch (x) { $('msg').textContent = net(x); }
     $('send').disabled = false; $('send').textContent = 'ส่งคำร้อง';
   };
-  $('new').onclick = () => { $('f').reset(); kids = []; $('pmsg').textContent = ''; rel(); $('f').hidden = false; $('done').hidden = true; $('relation').focus(); };
+  $('new').onclick = () => { $('f').reset(); kids = []; gone = []; showGone(); $('pmsg').textContent = ''; rel(); $('f').hidden = false; $('done').hidden = true; $('relation').focus(); };
   rel();
   $('s').onsubmit = async e => {
     e.preventDefault(); const no = ar($('sno').value), ph = ar($('sph').value), o = $('sres');
