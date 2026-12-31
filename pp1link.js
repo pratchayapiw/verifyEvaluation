@@ -37,7 +37,7 @@
   }
   function checkHTML(d) {
     const c = check(d), k = c.ok === true ? 'ok' : c.ok === false ? 'danger' : 'warn';
-    return `<div class="small" style="margin:6px 0"><span class="badge ${k}">${c.ok === true ? '✓' : '⚠️'} ${esc(c.head)}</span>${c.ok !== true && c.rows.length ? `<ul style="margin:4px 0 0;padding-left:20px">${c.rows.filter(r => r[3] !== true).map(r => `<li>${esc(r[0])}: คำร้อง <b>${esc(r[1])}</b> · ฐานข้อมูล <b>${esc(r[2])}</b></li>`).join('')}</ul>` : ''}</div>`;
+    return `<div class="small" style="margin:6px 0"><span class="badge ${k}" style="white-space:normal">${c.ok === true ? '✓' : '⚠️'} ${esc(c.head)}</span>${c.ok !== true && c.rows.length ? `<ul style="margin:4px 0 0;padding-left:20px">${c.rows.filter(r => r[3] !== true).map(r => `<li>${esc(r[0])}: คำร้อง <b>${esc(r[1])}</b> · ฐานข้อมูล <b>${esc(r[2])}</b></li>`).join('')}</ul>` : ''}</div>`;
   }
   /* ชุดที่/เลขที่จากคลังไฟล์ สำหรับคำร้องทั้งหมดในทะเบียน */
   const FILES = new Map(), fkey = (sid, level) => sidKey(sid) + '|' + lvl(level);
@@ -95,9 +95,9 @@
       if (year && f.year !== year) warn.push(`ปีในคลัง ${f.year} ไม่ตรงกับปีที่จบ ${year}`);
       if (st && st.pp1No && f.pp1_no && digits(st.pp1No) !== digits(f.pp1_no)) warn.push(`เลขที่ในคลัง ${f.pp1_no} ไม่ตรงกับฐานข้อมูล ${st.pp1No}`);
       let who = '';
-      if (!st) { const n = must(await sb.from('pp6_names').select('sid,name').in('sid', [f.sid]))[0]; who = `<b>${esc(n?.name || f.sid)}</b> · <span class="badge warn">ค้นจากเลขประจำตัวในหนังสือ ตรวจชื่อให้ตรงก่อน</span> · `; }
+      if (!st) { const n = must(await sb.from('pp6_names').select('sid,name').in('sid', [f.sid]))[0]; who = `<b>${esc(n?.name || f.sid)}</b> · <span class="badge warn" style="white-space:normal">ค้นจากเลขประจำตัวในหนังสือ ตรวจชื่อให้ตรงก่อน</span> · `; }
       if (!el.isConnected) return;
-      head.innerHTML = `${who}${esc(f.room.replace('/-', ''))} · ปีการศึกษา ${esc(f.year)} · ชุดที่ ${esc(f.pp1_set || '-')} เลขที่ ${esc(f.pp1_no || '-')}${warn.map(w => ` <span class="badge danger">⚠️ ${esc(w)}</span>`).join('')}`;
+      head.innerHTML = `${who}${esc(f.room.replace('/-', ''))} · ปีการศึกษา ${esc(f.year)} · ชุดที่ ${esc(f.pp1_set || '-')} เลขที่ ${esc(f.pp1_no || '-')}${warn.map(w => ` <span class="badge danger" style="white-space:normal">⚠️ ${esc(w)}</span>`).join('')}`;
       box(el).innerHTML = pagesHTML(us, 'ปพ.1 ' + f.sid);
     } catch (e) { if (el.isConnected) box(el).innerHTML = `<p class="small" role="status">เปิด ปพ.1 ไม่สำเร็จ: ${esc(e.message || e)}</p>`; }
   }
