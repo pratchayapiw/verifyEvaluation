@@ -1,0 +1,80 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>แบบคำร้องขอ ปพ.6 · โรงเรียนวรราชาทินัดดามาตุวิทยา</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap');
+:root{--p:#3d2f86;--line:#d5cfe6;--bg:#f4f1fa;--ink:#241d4f;--mute:#5d5780;--bad:#a5203c}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans Thai",sans-serif}
+header{background:var(--p);color:#fff;padding:22px 16px;border-bottom:4px solid #d4a63c}header div,main{max-width:720px;margin:0 auto}
+h1{font-size:24px;line-height:1.3;margin:0}header p{margin:4px 0 0}main{padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}h2{font-size:19px;margin:0 0 12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.w{grid-column:1/-1}label,legend{font-weight:600;display:block;margin-bottom:4px;padding:0}
+input,select,textarea{width:100%;font:inherit;color:inherit;padding:11px 12px;border:1px solid #9d94bf;border-radius:8px;background:#fff;min-height:48px}
+:focus-visible{outline:3px solid #b45095;outline-offset:1px}[aria-invalid=true]{border:2px solid var(--bad)}.er{color:var(--bad);font-size:15px;margin:3px 0 0}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400}.ck input{width:24px;min-height:24px;flex:none;margin:2px 0 0}
+button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;border:0;border-radius:10px;background:var(--p);color:#fff;cursor:pointer}button:disabled{opacity:.6}
+.b2{background:#fff;color:var(--p);border:2px solid var(--p)}.mu{color:var(--mute);font-size:15px;margin:4px 0 0}.no{font-size:26px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+.hp{position:absolute;left:-9999px}@media(max-width:520px){.g{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>แบบคำร้องขอ ปพ.6</h1><p>แบบรายงานประจำตัวนักเรียน · งานวัดและประเมินผลการศึกษา โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div></header>
+<main>
+<form id="f" novalidate>
+<section><h2>1. ข้อมูลนักเรียน</h2><div class="g">
+<div class="w"><label for="name">คำนำหน้า ชื่อ–สกุล</label><input id="name" maxlength="120" required placeholder="เช่น เด็กหญิงสมใจ ใจดี"></div>
+<div><label for="sid">เลขประจำตัวนักเรียน</label><input id="sid" inputmode="numeric" maxlength="6" pattern="\d{4,6}" required></div>
+<div><label for="level">ชั้น</label><select id="level" required><option value="">เลือกชั้น</option><option>ม.1</option><option>ม.2</option><option>ม.3</option><option>ม.4</option><option>ม.5</option><option>ม.6</option></select></div>
+<div><label for="room">ห้อง</label><input id="room" inputmode="numeric" maxlength="2" pattern="\d{1,2}" required placeholder="เช่น 1"></div>
+<div><label for="gradYear">ปีการศึกษาที่ขอ</label><input id="gradYear" inputmode="numeric" maxlength="4" pattern="25\d\d" required></div>
+<div class="w"><label for="term">ภาคเรียนที่ขอ</label><select id="term" required><option value="">เลือกภาคเรียน</option><option value="1">ภาคเรียนที่ 1</option><option value="2">ภาคเรียนที่ 2</option><option>ทั้งปี</option></select></div>
+</div></section>
+<section><h2>2. ผู้ยื่นคำร้อง</h2><div class="g">
+<div><label for="relation">ผู้ยื่นเป็น</label><select id="relation" required><option>นักเรียน</option><option>บิดา/มารดา</option><option>ผู้ปกครอง</option><option>ผู้รับมอบอำนาจ</option></select></div>
+<div><label for="phone">โทรศัพท์ติดต่อ</label><input id="phone" type="tel" autocomplete="tel" maxlength="14" required></div>
+<div class="w" id="askbox" hidden><label for="asker">ชื่อ–สกุลผู้ยื่นคำร้อง</label><input id="asker" autocomplete="name" maxlength="120"></div>
+<div class="w"><label for="reason">เหตุผลที่ขอ</label><textarea id="reason" rows="2" maxlength="200" required></textarea></div>
+<div><label for="copies">จำนวน</label><select id="copies"><option value="1">1 ชุด</option><option value="2">2 ชุด</option><option value="3">3 ชุด</option><option value="4">4 ชุด</option><option value="5">5 ชุด</option></select></div>
+<div class="hp" aria-hidden="true"><label for="website">เว้นว่าง</label><input id="website" tabindex="-1" autocomplete="off"></div>
+</div></section>
+<section><label class="ck" for="consent"><input type="checkbox" id="consent" required><span>ข้าพเจ้ารับรองว่าข้อมูลเป็นความจริง และยินยอมให้โรงเรียนใช้ข้อมูลนี้เพื่อจัดทำ ปพ.6 และติดต่อกลับเท่านั้น</span></label>
+<p id="msg" class="er" role="alert"></p><button id="send">ส่งคำร้อง</button></section></form>
+<section id="done" tabindex="-1" hidden><h2>ส่งคำร้องแล้ว</h2><p style="margin:0">เลขคำร้องของคุณ</p><p class="no" id="no"></p><p class="mu" style="margin-bottom:14px">บันทึกหรือถ่ายภาพหน้าจอนี้ไว้ ใช้คู่กับเบอร์โทรเพื่อตรวจสถานะด้านล่าง เมื่อมารับเอกสารให้นำบัตรประจำตัวมาด้วย</p><button type="button" class="b2" id="new">ยื่นคำร้องอีกฉบับ</button></section>
+<section><h2>ตรวจสถานะคำร้อง</h2><form id="s" class="g" novalidate><div><label for="sno">เลขคำร้อง</label><input id="sno" placeholder="ปพ6-2569-XXXXXX" autocomplete="off"></div><div><label for="sph">โทรศัพท์ที่แจ้งไว้</label><input id="sph" type="tel"></div><div class="w"><button class="b2">ตรวจสถานะ</button></div></form><p id="sres" role="status" style="margin:10px 0 0;font-weight:600"></p></section>
+</main>
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), C = window.WNM_CONFIG || {}, ar = s => String(s).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).trim();
+  const STEPS = ['รับคำร้องแล้ว รอเจ้าหน้าที่จัดทำ', 'กำลังจัดทำ ปพ.6', 'ผู้อำนวยการลงนามแล้ว', 'ประทับตราแล้ว พร้อมรับเอกสาร', 'รับเอกสารแล้ว'];
+  const rpc = async (fn, body) => {
+    const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: C.supabaseAnonKey, Authorization: 'Bearer ' + C.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(r.status === 404 ? 'ระบบยังไม่เปิดรับคำร้องออนไลน์ กรุณาติดต่องานวัดผล' : j && /[ก-๙]/.test(j.message || '') ? j.message : 'ส่งไม่สำเร็จ กรุณาลองใหม่');
+    return j;
+  };
+  const net = e => e instanceof TypeError ? 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message;
+  const F = ['name', 'sid', 'level', 'room', 'gradYear', 'term', 'relation', 'phone', 'asker', 'reason', 'copies'];
+  const now = new Date(); $('gradYear').value = now.getFullYear() + 543 - (now.getMonth() < 4 ? 1 : 0);
+  $('relation').onchange = e => { $('askbox').hidden = e.target.value === 'นักเรียน'; };
+  const rules = { name: v => v.length >= 4 && /\s/.test(v) || 'กรอกชื่อและนามสกุล', sid: v => /^\d{4,6}$/.test(v) || 'กรอกเลขประจำตัว 4–6 หลัก', level: v => !!v || 'เลือกชั้น', room: v => /^\d{1,2}$/.test(v) || 'กรอกเลขห้อง', gradYear: v => /^25\d\d$/.test(v) || 'กรอกปี พ.ศ. 4 หลัก', term: v => !!v || 'เลือกภาคเรียน', phone: v => /^0\d{8,9}$/.test(v.replace(/\D/g, '')) || 'กรอกเบอร์โทร 9–10 หลัก', asker: v => $('relation').value === 'นักเรียน' || v.length >= 4 || 'กรอกชื่อผู้ยื่นคำร้อง', reason: v => !!v || 'กรอกเหตุผล' };
+  const mark = (el, m) => { let e = $(el.id + '-er'); if (m === true) { el.removeAttribute('aria-invalid'); e && e.remove(); return; } el.setAttribute('aria-invalid', 'true'); if (!e) { e = document.createElement('p'); e.id = el.id + '-er'; e.className = 'er'; el.after(e); el.setAttribute('aria-describedby', e.id); } e.textContent = m; };
+  $('f').oninput = e => { if (e.target.getAttribute('aria-invalid')) mark(e.target, rules[e.target.id] ? rules[e.target.id](ar(e.target.value)) : true); };
+  $('f').onsubmit = async e => {
+    e.preventDefault(); $('msg').textContent = '';
+    const d = Object.fromEntries(F.map(k => [k, ar($(k).value)]));
+    let first; for (const k in rules) { const m = rules[k](d[k]); mark($(k), m); if (m !== true) first = first || $(k); }
+    if (first) { $('msg').textContent = 'ยังกรอกไม่ครบ ตรวจช่องที่มีข้อความสีแดง'; return first.focus(); }
+    if (!$('consent').checked) { $('msg').textContent = 'ติ๊กรับรองข้อมูลก่อนส่ง'; return $('consent').focus(); }
+    if ($('website').value) return;
+    $('send').disabled = true; $('send').textContent = 'กำลังส่ง…';
+    try { const r = await rpc('pp6_public_submit', { p: { ...d, consent: true } }); $('no').textContent = r.no; $('sno').value = r.no; $('sph').value = d.phone; $('f').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0); }
+    catch (x) { $('msg').textContent = net(x); }
+    $('send').disabled = false; $('send').textContent = 'ส่งคำร้อง';
+  };
+  $('new').onclick = () => { $('f').reset(); $('gradYear').value = now.getFullYear() + 543 - (now.getMonth() < 4 ? 1 : 0); $('askbox').hidden = true; $('f').hidden = false; $('done').hidden = true; $('name').focus(); };
+  $('s').onsubmit = async e => {
+    e.preventDefault(); const no = ar($('sno').value), ph = ar($('sph').value), o = $('sres');
+    if (!no || !ph) { o.textContent = 'กรอกเลขคำร้องและเบอร์โทร'; return; }
+    o.textContent = 'กำลังตรวจ…';
+    try { const r = await rpc('pp6_public_status', { p_no: no, p_phone: ph }); o.textContent = r ? `${r.no}: ${STEPS[r.step] || STEPS[0]}` : 'ไม่พบคำร้อง ตรวจเลขคำร้องและเบอร์โทรอีกครั้ง'; } catch (x) { o.textContent = net(x); }
+  };
+})();
+</script></body></html>

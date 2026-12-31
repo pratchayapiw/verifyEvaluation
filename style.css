@@ -1063,3 +1063,16 @@ button.role-card:hover .role-icon{box-shadow:inset 0 0 0 1px rgba(236,191,77,.8)
 /* Ver.59: การ์ดเมนูงาน กดได้ทั้งการ์ด (ไอคอน ชื่องาน) ไม่มีปุ่มเปิด */
 button.role-card{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.role-card:active{transform:translateY(0) scale(.99)}
+
+/* เทียบเอกสารที่หน่วยงานส่งมากับ ปพ.1 ของโรงเรียน (หน้าตรวจสอบวุฒิ) */
+.tablewrap:has(.pp1cmp){container-type:inline-size}
+.pp1cmp-row>td{padding:8px!important}
+.pp1cmp{display:grid;gap:12px;min-width:0;position:sticky;left:8px;width:calc(100cqw - 16px)}
+.pp1cmp.two{grid-template-columns:1fr 1fr}
+.pp1cmp section{min-width:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.cmp-t{padding:8px 12px;border-bottom:1px solid var(--line)}
+.cmp-pages{max-height:75vh;overflow:auto;padding:8px;display:grid;gap:8px;background:rgba(61,47,134,.05)}
+.pp1cmp:not(.two) .cmp-pages{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cmp-pages img{display:block;width:100%;background:#fff;border:1px solid var(--line)}
+.pp1cmp.is-empty .cmp-school .cmp-pages{display:none}
+@media (max-width:760px){.pp1cmp.two{grid-template-columns:1fr}.pp1cmp .cmp-pages{max-height:65vh}}

@@ -26,7 +26,7 @@
   const complete = d => docsOf(d).every(x => d.docs.includes(x));
 
   async function load() {
-    try { P.rows = must(await sb.from('pp1_requests').select('id,data').order('updated_at', { ascending: false }).limit(1000)).map(clean); P.msg = ''; }
+    try { P.rows = must(await sb.from('pp1_requests').select('id,data').order('updated_at', { ascending: false }).limit(1000)).map(clean); P.msg = ''; await PPLink.loadFiles(requests()); }
     catch (e) { P.rows = []; P.msg = fail(e); }
     if (U.view === 'pp1' || U.view === 'pp6') render();
   }
@@ -52,6 +52,9 @@
   }
 
   const field = (k, label, extra = '') => `<div><label for="pp1-${k}">${label}</label><input id="pp1-${k}" data-in="pp1f" data-f="${k}" value="${esc(P.draft[k])}" ${extra}></div>`;
+  /* หมายเหตุครั้งที่ออกฉบับแทน (นับตามคำร้องที่พิมพ์แล้วของคนเดียวกัน) */
+  const mine = d => d.sid ? PPLink.issues(requests(), d.sid, d.level).find(x => x.d.id === d.id) : null;
+  const again = d => { const x = mine(d); return x ? `<p class="small" style="margin:4px 0"><b>หมายเหตุ</b> ${esc(PPLink.noteText(x))}</p>` : ''; };
   function view() {
     if (!CLOUD) return '<div class="card"><h2>ปพ.1</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
@@ -71,19 +74,23 @@
       <label>เรียงลำดับ <select data-ch="pp1sort"><option value="">มายื่นก่อนอยู่บน</option><option value="1" ${P.newest ? 'selected' : ''}>ล่าสุดอยู่บน</option></select></label></div>
       <p role="status">${esc(P.msg)}</p>
       ${list.map(d => `<div style="border-top:1px solid var(--line);padding:12px 0">
-        <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
+        <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>${PPLink.checkHTML(d)}${again(d)}
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
         <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div>
         <details class="small" style="margin-top:6px"><summary>ประวัติของคำร้องนี้ (${history(d).length})</summary><ul style="margin:4px 0 0">${history(d).map(h => `<li>${thTime(h.at)} · ${esc(h.act)}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul></details></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>${ledgerView()}`;
   }
+  const PP6LINK = () => new URL('pp6form.html', location.href.split(/[?#]/)[0]).href;
+  ACT.pp6copy = () => copyText(PP6LINK(), 'คัดลอกลิงก์แบบคำร้อง ปพ.6 แล้ว');
+  ACT.pp6load = async () => { await load(); toast('โหลดคำร้องล่าสุดแล้ว'); };
   const pp6List = () => {
     if (!CLOUD) return '';
     if (P.rows === null) { P.rows = []; load(); }
-    return `<div class="card" style="margin-top:16px"><h2>คำร้อง ปพ.6 จากผู้ใช้ภายนอก</h2><p role="status">${esc(P.msg)}</p>
-      ${P.rows.filter(d => d.type === 'pp6').map(d => `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(d.no)} · ${esc(d.name)}</b> · เลขประจำตัว ${esc(d.sid || '-')} · ${esc(d.level)} · โทร ${esc(d.phone)} · ${STEPS6[d.step]}
-        <p class="muted small">${esc(d.reason)}</p>${d.step < STEPS6.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp6next" data-id="${esc(d.id)}">ต่อไป: ${STEPS6[d.step + 1]}</button>` : ''}</div>`).join('') || '<p class="muted">ยังไม่มีคำร้อง</p>'}</div>`;
+    return `<div class="card" style="margin-top:16px"><h2>คำร้อง ปพ.6 ออนไลน์</h2>
+      <div class="notice info" style="margin:0 0 12px"><b>ลิงก์แบบคำร้องสำหรับนักเรียนและผู้ปกครอง</b> (ไม่ต้องเข้าสู่ระบบ)<br><a href="${PP6LINK()}" target="_blank" rel="noopener" style="overflow-wrap:anywhere">${PP6LINK()}</a><br><button type="button" class="btn btn-primary sm" style="margin-top:8px" data-act="pp6copy">คัดลอกลิงก์</button> <button type="button" class="btn btn-outline sm" style="margin-top:8px" data-act="pp6load">โหลดคำร้องล่าสุด</button></div><p role="status">${esc(P.msg)}</p>
+      ${P.rows.filter(d => d.type === 'pp6').map(d => `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(d.no)} · ${esc(d.name)}</b> · เลขประจำตัว ${esc(d.sid || '-')} · ${esc(d.level)}${d.room ? '/' + esc(d.room) : ''} · โทร ${esc(d.phone)} · <span class="badge">${STEPS6[d.step]}</span>
+        <p class="muted small">ยื่น ${thTime(d.at)}${d.gradYear ? ` · ปีการศึกษา ${esc(d.gradYear)}` : ''}${d.term ? ` ${d.term === 'ทั้งปี' ? '' : 'ภาคเรียนที่ '}${esc(d.term)}` : ''}${d.copies ? ` · ${esc(d.copies)} ชุด` : ''}${d.relation ? ` · ผู้ยื่น: ${esc(d.asker || d.relation)}${d.asker ? ` (${esc(d.relation)})` : ''}` : ''}<br>เหตุผล: ${esc(d.reason)}</p>${d.step < STEPS6.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp6next" data-id="${esc(d.id)}">ต่อไป: ${STEPS6[d.step + 1]}</button>` : ''}</div>`).join('') || '<p class="muted">ยังไม่มีคำร้อง</p>'}</div>`;
   };
 
   /* ---------- ผู้ใช้ภายนอก: ยื่นคำร้อง ปพ.6 และติดตามสถานะของตนเอง (ปพ.1 เจ้าหน้าที่รับคำร้องที่งานวัดผลเท่านั้น) ---------- */
@@ -177,7 +184,7 @@
         last.drawImage(t.img, { x: width * 0.655, y: height * 0.05 - n * 13 - (t.h - t.base) * s8, width: t.w * s8, height: t.h * s8 });
       }
       await PPPrint.fill(w, await pdf.save(), `ปพ.1 ฉบับแทน ${d.sid}`); sent = true;
-      await change(d, n => { n.printed = { set: f.pp1_set, no: f.pp1_no, date: when }; }, `พิมพ์ ปพ.1 ฉบับแทน ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} ลงวันที่ ${when}`);
+      await change(d, n => { n.printed = { set: f.pp1_set, no: f.pp1_no, date: when, at: new Date().toISOString() }; }, `พิมพ์ ปพ.1 ฉบับแทน ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} ลงวันที่ ${when}`);
       toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line || filled ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line || filled ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
     finally { if (!sent) w.close(); }
@@ -216,7 +223,7 @@
     Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
     render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
   };
-  ACT.pp1print = b => PPForm.print(find(b.dataset.id));
+  ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: x && { n: x.n, at: x.at } }); };
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
   CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }, 'กำหนดวันที่ออก ' + thDate(e.value)); };
   CH.pp1sort = e => { P.newest = !!e.value; render(); };
@@ -233,7 +240,7 @@
     if (/^[-–—.]+$/.test(t.proxy || '')) t.proxy = '';
     const now = new Date(), id = crypto.randomUUID();
     const d = { ...t, id, kind: P.kind, step: 0, docs: [], log: [stamp('รับคำร้อง')], at: now.toISOString(), no: `ปพ1-${now.getFullYear() + 543}-${id.slice(0, 6).toUpperCase()}` };
-    try { await save(d); P.rows.unshift(d); P.draft = {}; toast('บันทึกคำร้อง ' + d.no); } catch (e) { toast(fail(e), 'err'); }
+    try { await save(d); P.rows.unshift(d); await PPLink.loadFiles(requests()).catch(() => {}); P.draft = {}; toast('บันทึกคำร้อง ' + d.no); } catch (e) { toast(fail(e), 'err'); }
     render();
   };
   if (location.hash === '#pp1') U.view = 'pp1';

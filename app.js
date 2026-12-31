@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.66', at: '31/12/2569 18:53' };
+const APP_VERSION = { no: 'Ver.67', at: '31/12/2569 19:14' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
@@ -1170,7 +1170,7 @@ function verifyPanel(r) {
     <td class="num">${s && s.gpa ? `<b>${esc(s.gpa)}</b>` : '<span class="muted">—</span>'}</td>
     <td>${s ? (o > 0 ? `<span class="badge danger">฿${money(o)}</span>` : '<span class="badge ok">ไม่มี</span>') : '<span class="muted">—</span>'}</td>
     <td><select id="res-${p.id}" aria-label="ผลการตรวจสอบ ${esc(p.fname)}" class="res r-${p.result}" data-ch="res" data-r="${r.id}" data-i="${i}" ${r.status === 'replied' ? 'disabled' : ''}>${Object.entries(RESULT).map(([k, v]) => `<option value="${k}" ${p.result === k ? 'selected' : ''}>${v.t}</option>`).join('')}</select>${p.confirmed === false && r.status !== 'replied' ? (p.result === 'pending' ? `<div class="small muted" style="margin-top:4px">รอตรวจสอบเอง</div>` : `<div class="confirm-cell"><span class="small muted">ผลอัตโนมัติ</span><button type="button" class="btn btn-green sm" data-act="confirmp" data-r="${r.id}" data-i="${i}">✔ ยืนยัน</button></div>`) : ''}</td>
-    <td><input id="note-${p.id}" aria-label="หมายเหตุ ${esc(p.fname)}" data-ch="note" data-r="${r.id}" data-i="${i}" value="${esc(p.note)}" list="note-presets" placeholder="${hasDebt(p) ? 'ระบบใส่หมายเหตุค้างชำระให้' : p.result === 'found' ? 'ถ้ามี' : 'ระบุปัญหาที่พบ'}" ${r.status === 'replied' ? 'disabled' : ''}></td></tr>${manualOpenFor(r, i) ? manualRow(r, p, i) : ''}`;
+    <td><input id="note-${p.id}" aria-label="หมายเหตุ ${esc(p.fname)}" data-ch="note" data-r="${r.id}" data-i="${i}" value="${esc(p.note)}" list="note-presets" placeholder="${hasDebt(p) ? 'ระบบใส่หมายเหตุค้างชำระให้' : p.result === 'found' ? 'ถ้ามี' : 'ระบุปัญหาที่พบ'}" ${r.status === 'replied' ? 'disabled' : ''}>${window.PPLink ? PPLink.slot(p, s, r, i) : ''}</td></tr>${manualOpenFor(r, i) ? manualRow(r, p, i) : ''}${window.PPLink ? PPLink.row(p, s, r) : ''}`;
   }).join('')}
   </tbody></table></div><datalist id="note-presets">${NOTE_PRESETS.map(o => `<option value="${o}"></option>`).join('')}</datalist><p class="muted small" style="margin:10px 0 0">🔒 คอลัมน์ค่าบำรุงค้างชำระและเลข ปพ.1 แสดงเฉพาะเจ้าหน้าที่ ไม่ปรากฏในหนังสือตอบและหน้าหน่วยงานภายนอก</p></div>`;
 }
