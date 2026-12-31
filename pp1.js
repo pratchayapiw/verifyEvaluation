@@ -45,7 +45,7 @@
         ${field('level', 'ระดับที่ขอ (ม.3 / ม.6)', 'required')}${field('gradYear', 'ปีการศึกษาที่จบ', 'inputmode="numeric"')}${field('phone', 'โทรศัพท์ติดต่อ', 'required')}
         ${field('proxy', 'ผู้ยื่นแทน (ถ้ามี)')}
       </div><p class="muted small">หลักฐานที่ต้องใช้ตรวจและติ๊กในตารางด้านล่าง</p>
-      <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button></form></div>
+      <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button> <button type="button" class="btn btn-blue" data-act="pp1blank">พิมพ์แบบคำร้องเปล่า (PDF)</button></form></div>
     <div class="card" style="margin-top:16px"><div class="between wrap"><h2 style="margin:0">ทะเบียนคำร้อง</h2>
       <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
       <p role="status">${esc(P.msg)}</p>
@@ -53,7 +53,7 @@
         <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>`;
   }
   const pp6List = () => {
@@ -90,28 +90,6 @@
     try { await save(next); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
     render();
   }
-  function print(d) {
-    const w = window.open('', '_blank');
-    if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัป', 'err');
-    const dots = '..........................................';
-    const line = (a, b) => `<p><b>${a}</b> ${esc(b || dots)}</p>`;
-    const sg = signers();
-    const sign = (role, name, choices) => `<div class="box"><b>ความเห็น${role}</b><p>${choices}</p><p class="c">ลงชื่อ ${dots}<br>( ${esc(name || dots)} )<br>${role}<br>วันที่ ........./........./.........</p></div>`;
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>คำร้อง ${esc(d.no)}</title>
-      <style>@page{size:A4;margin:14mm}body{font:14px/1.6 Sarabun,sans-serif;max-width:180mm;margin:auto}h2{text-align:center;font-size:17px;margin:0 0 6px}p{margin:3px 0}.c{text-align:center}.r{text-align:right}.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:12px}.box{border:1px solid #000;padding:6px;break-inside:avoid}</style>
-      <h2>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1) กรณี${esc(d.kind)}</h2>
-      <p class="r">เลขคำร้อง ${esc(d.no)} วันที่ ${new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' })}</p>
-      <p>เรียน ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</p>
-      ${line('ชื่อ-สกุล', d.name)}${line('เลขประจำตัว', d.sid)}${line('ระดับชั้น', d.level)}${line('ปีการศึกษาที่จบ', d.gradYear)}${line('โทรศัพท์', d.phone)}${d.proxy ? line('ผู้ยื่นแทน', d.proxy) : ''}${d.reason ? line('เหตุผล', d.reason) : ''}
-      <p>มีความประสงค์ขอ ปพ.1 ฉบับออกให้แทน เนื่องจากฉบับเดิม${esc(d.kind)}</p>
-      <p><b>เอกสารหลักฐานประกอบ</b></p>${docsOf(d).map(x => `<p>${d.docs.includes(x) ? '☑' : '☐'} ${esc(x)}</p>`).join('')}
-      <p class="r">ลงชื่อ ${dots} ผู้ยื่นคำร้อง<br>ลงชื่อ ${dots} เจ้าหน้าที่ผู้รับคำร้อง</p>
-      <div class="signs">${sign('นายทะเบียน', sg.registrar?.name, '☐ หลักฐานครบถ้วน เห็นควรออกให้<br>☐ อื่น ๆ ....................')}
-      ${sign('รองผู้อำนวยการ', sg.deputy?.name, '☐ เห็นควรอนุมัติ<br>☐ อื่น ๆ ....................')}
-      ${sign('ผู้อำนวยการ', S.settings.director, '☐ อนุมัติ<br>☐ ไม่อนุมัติ')}</div>`);
-    w.document.close(); w.focus(); w.print();
-  }
-
   /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่ทำรายการ (วันนี้) เจ้าหน้าที่เปลี่ยนได้ */
   const today = () => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const issueDate = d => /^\d{4}-\d\d-\d\d$/.test(d.issueDate || '') ? d.issueDate : today();
@@ -201,7 +179,7 @@
     Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
     render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
   };
-  ACT.pp1print = b => print(find(b.dataset.id));
+  ACT.pp1print = b => PPForm.print(find(b.dataset.id));
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
   CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }); };
   FORMS.pp1new = async () => {
