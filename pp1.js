@@ -81,7 +81,7 @@
         <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>${PPLink.checkHTML(d)}${again(d)}
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div>
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 (วันที่พิมพ์ปัจจุบัน แก้ไขได้) <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"><span class="muted">${thDate(issueDate(d))}${edited(d) ? ' · แก้ไขเอง' : ''}</span></label>${edited(d) ? `<button type="button" class="btn btn-outline sm" data-act="pp1today" data-id="${esc(d.id)}">ใช้วันนี้</button>` : ''}<button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div>
         <details class="small" style="margin-top:6px"><summary>ประวัติของคำร้องนี้ (${history(d).length})</summary><ul style="margin:4px 0 0">${history(d).map(h => `<li>${thTime(h.at)} · ${esc(h.act)}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul></details></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
     </div>${ledgerView()}`;
   }
@@ -144,9 +144,10 @@
     try { await save(next); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
     render();
   }
-  /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่ทำรายการ (วันนี้) เจ้าหน้าที่เปลี่ยนได้ */
+  /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่พิมพ์ปัจจุบันเสมอ เจ้าหน้าที่แก้เองได้ ค่าที่แก้ใช้เฉพาะวันที่แก้ วันถัดไปกลับเป็นวันปัจจุบัน */
   const today = () => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const issueDate = d => /^\d{4}-\d\d-\d\d$/.test(d.issueDate || '') ? d.issueDate : today();
+  const edited = d => d.issueSet === today() && /^\d{4}-\d\d-\d\d$/.test(d.issueDate || '') && d.issueDate !== today();
+  const issueDate = d => edited(d) ? d.issueDate : today();
   const thDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
   /* บรรทัด "วันที่ ... เดือน ... พ.ศ. ..." ใต้ลายมือชื่อผู้อำนวยการ (ครึ่งขวาล่างของหน้าสุดท้าย) */
   const dateLine = ({ items, w, h }) => {
@@ -259,7 +260,9 @@
   };
   ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: x && { n: x.n, at: x.at } }); };
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
-  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }, 'กำหนดวันที่ออก ' + thDate(e.value)); };
+  const setDate = (id, v) => change(find(id), d => { d.issueDate = v; d.issueSet = today(); }, 'กำหนดวันที่ออก ' + thDate(v));
+  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) setDate(e.dataset.id, e.value); else render(); };
+  ACT.pp1today = b => setDate(b.dataset.id, today());
   CH.pp1sort = e => { P.newest = !!e.value; render(); };
   CH.pp1month = e => { P.month = e.value; P.book = true; render(); };
   ACT.pp1book = () => PPForm.ledger(ledgerTitle(), HEAD, ledgerRows());
