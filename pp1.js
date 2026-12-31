@@ -38,11 +38,11 @@
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
     const q = P.q.trim();
     const list = P.rows.filter(d => d.type !== 'pp6').filter(d => !q || [d.no, d.sid, d.name].join(' ').includes(q));
-    return `<div class="card"><h2>รับคำร้อง ปพ.1 กรณีชำรุด / สูญหาย</h2>
+    return `<div class="card"><h2>รับคำร้อง ปพ.1 กรณีชำรุด / สูญหาย</h2><p class="muted small">เฉพาะนักเรียนที่จบแล้ว ระดับ ม.3 และ ม.6</p>
       <form data-form="pp1new"><div class="grid g3">
         <div><label for="pp1-kind">กรณี</label><select id="pp1-kind" data-ch="pp1kind">${Object.keys(DOCS).map(k => `<option ${P.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
         ${field('name', 'ชื่อ-สกุลเจ้าของเอกสาร', 'required')}${field('sid', 'เลขประจำตัว (ถ้าทราบ)', 'inputmode="numeric"')}
-        ${field('level', 'ระดับที่ขอ (ม.3 / ม.6)', 'required')}${field('gradYear', 'ปีการศึกษาที่จบ', 'inputmode="numeric"')}${field('phone', 'โทรศัพท์ติดต่อ', 'required')}
+        <div><label for="pp1-level">ระดับที่จบ</label><select id="pp1-level" data-in="pp1f" data-f="level" required><option value="">เลือก</option>${['ม.3', 'ม.6'].map(l => `<option ${P.draft.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${field('gradYear', 'ปีการศึกษาที่จบ', 'inputmode="numeric"')}${field('phone', 'โทรศัพท์ติดต่อ', 'required')}
         ${field('proxy', 'ผู้ยื่นแทน (ถ้ามี)')}
       </div><p class="muted small">หลักฐานที่ต้องใช้ตรวจและติ๊กในตารางด้านล่าง</p>
       <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button> <button type="button" class="btn btn-blue" data-act="pp1blank">พิมพ์แบบคำร้องเปล่า (PDF)</button></form></div>

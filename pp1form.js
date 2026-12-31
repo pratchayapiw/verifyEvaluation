@@ -26,7 +26,7 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
     const box = (title, checks, name, pos) => `<div><b>${title}</b>${checks}<div class="sg">ลงชื่อ ......................................<br>${who(name)}<br>${pos}<br>${DATE}</div></div>`;
     return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>แบบคำร้องขอ ปพ.1${d.no ? ' ' + esc(d.no) : ''}</title><style>${fonts}${CSS}</style></head><body>
 <div class="bar"><button type="button" onclick="print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-<div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
+<div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย (ผู้จบ ม.3 และ ม.6)</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
 <div class="no">${f('เลขที่คำร้อง', d.no)}${f('วันที่', at)}</div></div>
 <div><b>เรื่อง</b>&emsp;ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</div>
 <h2>1. ข้อมูลเจ้าของเอกสาร</h2>

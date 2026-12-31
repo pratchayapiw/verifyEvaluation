@@ -39,7 +39,8 @@ function archive(k, label) {
 
   function view() {
     if (!CLOUD) return `<div class="card"><h2>${label}</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>`;
-    const rooms = [1, 2, 3, 4, 5, 6].flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
+    /* ปพ.1 ออกให้เฉพาะผู้จบ ม.3 และ ม.6 */
+    const rooms = (k === 'pp1' ? [3, 6] : [1, 2, 3, 4, 5, 6]).flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
     return `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
       <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว${k === 'pp1' ? ' หรือเลขที่ ปพ.1' : ''} (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
       <textarea id="${k}-q" rows="2" data-in="${k}q" autocomplete="off"${k === 'pp1' ? ' placeholder="พิมพ์ 2 ตัวอักษรขึ้นไป รายชื่อจะขึ้นให้เลือก"' : ''}>${esc(P.q)}</textarea>${k === 'pp1' ? `<div id="pp1-sug" role="group" aria-label="รายชื่อที่ตรงกัน" aria-live="polite">${sugView()}</div>` : ''}
@@ -81,7 +82,7 @@ function archive(k, label) {
     const out = files.map(f => ({ ...f, name: list.find(p => p.sid === f.sid && f.room.startsWith(p.level))?.name || nameOf.get(f.sid) || f.sid, level: f.room.split('/')[0], file: true }));
     list.filter(p => !files.some(f => f.sid === p.sid && f.room.startsWith(p.level))).forEach(p => out.push(p));
     const rank = p => (p.file ? 0 : 4) + (num || p.name.replace(/^(นางสาว|นาย|นาง|เด็กหญิง|เด็กชาย)/, '').startsWith(w.split(' ')[0]) ? 0 : 2) + (p.level === 'ม.6' ? 0 : 1);
-    return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'th')).slice(0, max);
+    return out.filter(p => /^ม\.[36]$/.test(p.level)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'th')).slice(0, max);
   }
   const lastWord = () => P.q.split(/[,\n]/).pop();
   const label1 = p => `<b>${esc(p.name)}</b><br><span class="small">${esc(p.sid)} · ${esc(p.room || p.level)} · ปี ${esc(p.year || '-')} · ${p.file ? '✅ มีไฟล์ ปพ.1' : '⚠️ ยังไม่มีไฟล์ ปพ.1'}</span>`;
@@ -165,6 +166,7 @@ function archive(k, label) {
         if (P.room) q = q.eq('room', P.room);
         if (year) q = q.eq('year', year);
         rows = must(await q.order('year', { ascending: false }).order('room').order('sid').limit(500));
+        if (k === 'pp1') rows = rows.filter(r => /^ม\.[36]\//.test(r.room));
       }
       if (rows.length) {
         const names = new Map(must(await sb.from('pp6_names').select('sid,name').in('sid', [...new Set(rows.map(r => r.sid))])).map(x => [x.sid, x.name]));
@@ -205,7 +207,7 @@ function archive(k, label) {
     const kw = src.getKeywords() || ''; if (!kw.startsWith('WNM-PP1:')) return 0;
     const list = JSON.parse(kw.slice(8)), total = src.getPageCount();
     for (const e of list) {
-      if (!/^\d{4,6}$/.test(e.sid) || !/^25\d\d$/.test(e.year) || !/^ม\.[1-6]\/(\d{1,2}|-)$/.test(e.room) || !/^\d{5}$/.test(e.set) || !/^\d{6,7}$/.test(e.no) || !e.name || !e.pages.length || e.pages.some(p => !(p >= 0 && p < total))) { problems.push(`${file.name} ${e.sid} (ข้อมูลในสารบัญไม่ถูกต้อง ไม่ได้นำเข้า)`); continue; }
+      if (!/^\d{4,6}$/.test(e.sid) || !/^25\d\d$/.test(e.year) || !/^ม\.[36]\/(\d{1,2}|-)$/.test(e.room) || !/^\d{5}$/.test(e.set) || !/^\d{6,7}$/.test(e.no) || !e.name || !e.pages.length || e.pages.some(p => !(p >= 0 && p < total))) { problems.push(`${file.name} ${e.sid} (ข้อมูลในสารบัญไม่ถูกต้อง ไม่ได้นำเข้า)`); continue; }
       const known = must(await sb.from('pp6_names').select('name').eq('sid', e.sid))[0];
       if (known && known.name.replace(/\s+/g, '') !== e.name.replace(/\s+/g, '')) { problems.push(`${e.sid} (ในระบบเป็นชื่อ ${known.name} ไม่ได้นำเข้า)`); continue; }
       const one = await PDFLib.PDFDocument.create(), path = `${e.year}/${e.sid}.pdf`;
@@ -268,6 +270,7 @@ function archive(k, label) {
           if (k === 'pp1' && !head) { problems.push(`${file.name} เลขประจำตัว ${sid} (ไม่มีชุดที่/เลขที่ ปพ.1 ไม่ได้นำเข้า)`); continue; }
           const at = info.get(sid) || {}, year = m ? m[1] : one1 ? one1[1] : at.year, level = m ? m[2] : at.level, room = m ? m[3] : at.room;
           if (!year || !level) { problems.push(`${file.name} เลขประจำตัว ${sid} (อ่านปีการศึกษาหรือห้องจากเอกสารไม่ได้ ไม่ได้นำเข้า)`); continue; }
+          if (k === 'pp1' && !/^[36]$/.test(level)) { problems.push(`${file.name} เลขประจำตัว ${sid} (เป็น ม.${level} งาน ปพ.1 รับเฉพาะผู้จบ ม.3 และ ม.6 ไม่ได้นำเข้า)`); continue; }
           log(`กำลังนำเข้า ${file.name} · ${done + 1}`);
           const one = await PDFLib.PDFDocument.create();
           (await one.copyPages(src, idx)).forEach(p => one.addPage(p));
