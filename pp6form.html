@@ -40,10 +40,10 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
 </div></section>
 <section><label class="ck" for="consent"><input type="checkbox" id="consent" required><span>ข้าพเจ้ารับรองว่าข้อมูลเป็นความจริง และรับทราบว่าโรงเรียนจะใช้ข้อมูลนี้เพื่อจัดทำ ปพ.6 และติดต่อกลับเท่านั้น</span></label>
 <p id="msg" class="er" role="alert"></p><button id="send">ส่งคำร้อง</button></section></form>
-<section id="done" tabindex="-1" hidden><h2>ส่งคำร้องแล้ว</h2><p style="margin:0">เลขคำร้องของคุณ</p><p class="no" id="no"></p><p class="mu" style="margin-bottom:14px">บันทึกหรือถ่ายภาพหน้าจอนี้ไว้ ใช้คู่กับเบอร์โทรเพื่อตรวจสถานะด้านล่าง ผู้ปกครองหรือผู้รับมอบอำนาจให้นำบัตรประจำตัวประชาชนมาแสดงเมื่อรับเอกสาร</p><button type="button" id="prt" style="margin-bottom:10px">พิมพ์แบบคำร้อง / บันทึกเป็น PDF</button><button type="button" class="b2" id="new">ยื่นคำร้องอีกฉบับ</button></section>
+<section id="done" tabindex="-1" hidden><h2>ส่งคำร้องแล้ว</h2><p style="margin:0">เลขคำร้องของคุณ</p><p class="no" id="no"></p><p class="mu" style="margin-bottom:14px">บันทึกหรือถ่ายภาพหน้าจอนี้ไว้ ใช้คู่กับเบอร์โทรเพื่อตรวจสถานะด้านล่าง ผู้ปกครองหรือผู้รับมอบอำนาจให้นำบัตรประจำตัวประชาชนมาแสดงเมื่อรับเอกสาร</p><p style="margin:0 0 14px"><b>ไม่ต้องพิมพ์เอกสารเอง</b> เจ้าหน้าที่งานวัดผลจะพิมพ์แบบคำร้องและ ปพ.6 ให้ และให้ลงชื่อเมื่อมารับเอกสาร</p><button type="button" class="b2" id="new">ยื่นคำร้องอีกฉบับ</button></section>
 <section><h2>ตรวจสถานะคำร้อง</h2><form id="s" class="g" novalidate><div><label for="sno">เลขคำร้อง</label><input id="sno" placeholder="ปพ6-2569-XXXXXX" autocomplete="off"></div><div><label for="sph">โทรศัพท์ที่แจ้งไว้</label><input id="sph" type="tel"></div><div class="w"><button class="b2">ตรวจสถานะ</button></div></form><p id="sres" role="status" style="margin:10px 0 0;font-weight:600"></p></section>
 </main>
-<script src="config.js"></script><script src="pp6print.js?v=68"></script>
+<script src="config.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), C = window.WNM_CONFIG || {}, ar = s => String(s).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).trim();
@@ -58,7 +58,7 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
   const MAX = 100, esc = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const multi = () => $('relation').value !== 'นักเรียน', F = ['relation', 'phone', 'asker', 'reason', 'copies'];
   /* kids = ข้อมูลที่ฐานข้อมูลตอบกลับ + key (ชื่อที่กรอก ใช้ยืนยันอีกครั้งตอนส่ง) + on = Set("2568/1") */
-  let last = null, kids = [];
+  let kids = [], tried = '';
   const all = k => k.years.flatMap(y => ['1', '2'].map(t => `${y.year}/${t}`)), box = (id, on, attr, t) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${attr} ${on ? 'checked' : ''}><span>${t}</span></label>`;
   const draw = () => {
     $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="${esc(k.name)}"><div class="sh"><div><span>${esc(k.sid)}</span><div class="kn">${esc(k.name)}</div>ปัจจุบันอยู่ชั้น ${esc(k.room)}</div><button type="button" class="b2" data-del="${i}" aria-label="นำ ${esc(k.name)} ออก">${multi() ? 'ลบ' : 'เปลี่ยน'}</button></div>
@@ -88,12 +88,14 @@ ${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอท�
     const sid = ar($('sid').value), name = ar($('fn').value); $('pmsg').textContent = '';
     mark($('sid'), /^\d{4,6}$/.test(sid) || 'กรอกเลขประจำตัว 4–6 หลัก'); mark($('fn'), name.length >= 2 || 'กรอกชื่อจริงของนักเรียน');
     if (!/^\d{4,6}$/.test(sid) || name.length < 2) return;
+    tried = sid + '|' + name;
     if (kids.some(k => +k.sid === +sid)) { $('pmsg').textContent = 'มีนักเรียนคนนี้ในรายชื่อแล้ว'; return; }
     const miss = await lookup([{ sid, name }], $('look')); if (!miss) return;
     if (miss.length) { $('pmsg').textContent = 'ไม่พบข้อมูล: เลขประจำตัวกับชื่อไม่ตรงกัน หรือไม่ใช่นักเรียนปัจจุบัน ถ้าแน่ใจว่าถูกต้องให้ติดต่องานวัดผล'; return; }
     $('sid').value = $('fn').value = ''; $('all' + (kids.length - 1)).focus();
   };
-  ['sid', 'fn'].forEach(id => { $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('look').click(); } }; });
+  /* กรอกครบทั้งเลขและชื่อแล้วค้นให้เอง (ไม่ค้นซ้ำค่าเดิม) */
+  ['sid', 'fn'].forEach(id => { $(id).addEventListener('change', () => { const a = ar($('sid').value), b = ar($('fn').value); if (/^\d{4,6}$/.test(a) && b.length >= 2 && tried !== a + '|' + b && !$('look').disabled) $('look').click(); }); $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('look').click(); } }; });
   $('dopaste').onclick = async () => {
     const bad = [], list = [];
     $('paste').value.split('\n').map(ar).filter(Boolean).forEach(line => {
@@ -121,11 +123,10 @@ ${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอท�
     try {
       const r = await rpc('pp6_public_submit', { p: { ...d, consent: true, students: kids.map(k => ({ sid: k.sid, name: k.key, picks: [...k.on] })) } });
       if (r.error) throw new Error(r.error);
-      last = { ...d, students: r.students, no: r.no, at: r.at }; $('no').textContent = r.no; $('sno').value = r.no; $('sph').value = d.phone; $('f').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0);
+      $('no').textContent = r.no; $('sno').value = r.no; $('sph').value = d.phone; $('f').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0);
     } catch (x) { $('msg').textContent = net(x); }
     $('send').disabled = false; $('send').textContent = 'ส่งคำร้อง';
   };
-  $('prt').onclick = () => { if (!PP6.print(last, { logo: new URL('logo.png', location.href).href })) alert('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัปแล้วกดใหม่'); };
   $('new').onclick = () => { $('f').reset(); kids = []; $('pmsg').textContent = ''; rel(); $('f').hidden = false; $('done').hidden = true; $('relation').focus(); };
   rel();
   $('s').onsubmit = async e => {
