@@ -19,6 +19,31 @@ function archive(k, label) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js';
   };
   window.PPLibs = libs;
+  /* พิมพ์สดจาก PDF ในหน่วยความจำ ไม่ต้องดาวน์โหลด: open() ต้องเรียกทันทีที่กดปุ่ม (กันป๊อปอัปถูกบล็อก) แล้ว fill() เมื่อไฟล์พร้อม */
+  window.PPPrint = {
+    open() {
+      const w = window.open('', '_blank');
+      if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัปแล้วกดใหม่', 'err'); return null; }
+      w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>เตรียมพิมพ์</title><p style="font:18px sans-serif;text-align:center;margin-top:20vh">กำลังเตรียมเอกสารสำหรับพิมพ์…</p>'); w.document.close();
+      return w;
+    },
+    async fill(w, bytes, title) {
+      await libs();
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(bytes).slice(), isEvalSupported: false }).promise, urls = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 2480 / pg.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
+        c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
+        urls.push(URL.createObjectURL(await new Promise(ok => c.toBlob(ok, 'image/jpeg', .95)))); c.width = c.height = 0;
+      }
+      doc.destroy();
+      if (w.closed) { urls.forEach(u => URL.revokeObjectURL(u)); throw new Error('หน้าต่างพิมพ์ถูกปิดก่อนเอกสารพร้อม'); }
+      w.document.open();
+      w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title><style>@page{size:A4;margin:0}body{margin:0;background:#e9e7ef;text-align:center}img{display:block;width:210mm;max-width:100%;margin:0 auto 10px;background:#fff}.bar{padding:12px;font:15px sans-serif}.bar button{font:600 17px sans-serif;padding:11px 22px;border:0;border-radius:8px;background:#3d2f86;color:#fff}@media print{body{background:#fff}.bar{display:none}img{width:210mm;max-width:none;height:296.5mm;margin:0;break-after:page}img:last-child{break-after:auto}}</style></head><body><div class="bar"><button type="button" onclick="print()">พิมพ์</button></div>${urls.map((u, i) => `<img src="${u}" alt="หน้า ${i + 1}">`).join('')}</body></html>`);
+      w.document.close(); w.focus();
+      await Promise.all([...w.document.images].map(i => i.decode().catch(() => {})));
+      setTimeout(() => { if (!w.closed) w.print(); }, 200);
+    }
+  };
   /* ข้อความในหน้า PDF พร้อมตำแหน่ง (หน่วยจุดของ PDF, y นับจากล่าง) */
   const pageItems = async (doc, p) => {
     const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 1 });
@@ -51,6 +76,7 @@ function archive(k, label) {
       <p role="status">${esc(P.msg)}</p>
       ${k === 'pp1' ? infoView() : ''}
       ${P.rows.length ? `<div class="row"><button type="button" class="btn btn-blue sm" data-act="${k}all">เลือกทั้งหมด</button>
+        <button type="button" class="btn btn-green sm" data-act="${k}live" ${P.picked.size ? '' : 'disabled'}>🖨️ พิมพ์ที่เลือก (${P.picked.size})</button>
         <button type="button" class="btn btn-primary sm" data-act="${k}get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
       <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th><th></th>' : ''}</tr></thead><tbody>
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-primary sm" data-act="pp1show" data-k="${esc(key(r))}">ดูหน้า 1–2</button> <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
@@ -187,7 +213,8 @@ function archive(k, label) {
     if (k === 'pp1' && P.rows.length <= AUTO) for (const r of [...P.rows]) await show(r);
   }
 
-  async function download() {
+  async function download(live) {
+    const w = live === true ? PPPrint.open() : null; if (live === true && !w) return;
     try {
       await libs();
       const out = await PDFLib.PDFDocument.create();
@@ -197,8 +224,9 @@ function archive(k, label) {
         const src = await PDFLib.PDFDocument.load(await blob.arrayBuffer());
         (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
       }
+      if (w) return await PPPrint.fill(w, await out.save(), `${label} ${chosen.length} คน`);
       await saveFile(new Blob([await out.save()], { type: 'application/pdf' }), chosen.length === 1 ? `${k}-${chosen[0].sid}-${chosen[0].year}.pdf` : `${k}-${chosen.length}.pdf`);
-    } catch (e) { toast(fail(e), 'err'); }
+    } catch (e) { if (w) w.close(); toast(fail(e), 'err'); }
   }
 
   /* ปพ.1: ไฟล์รวมที่มีสารบัญรายคนฝังในช่อง Keywords (WNM-PP1:[...]) ใช้กับหน้าสแกนที่ระบบอ่านตัวอักษรไม่ได้
@@ -327,7 +355,8 @@ function archive(k, label) {
   CH[k + 'names'] = e => { if (e.files[0]) importNames(e.files[0]); };
   FORMS[k + 'search'] = search;
   ACT[k + 'all'] = () => { P.rows.forEach(r => P.picked.add(key(r))); render(); };
-  ACT[k + 'get'] = download;
+  ACT[k + 'get'] = () => download();
+  ACT[k + 'live'] = () => download(true);
   if (k === 'pp1') {
     ACT.pp1pick = b => { const p = P.sug[+b.dataset.i]; if (p) pick(p); };
     ACT.pp1show = b => { const r = P.rows.find(x => key(x) === b.dataset.k); if (r) show(r); };

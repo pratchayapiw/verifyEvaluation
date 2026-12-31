@@ -19,7 +19,7 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
   const k = (on, t) => `<span><span class="k">${on ? '✓' : ''}</span>${t}</span>`;
   const DATE = 'วันที่ ......../......../..........';
   const who = n => n ? `( ${esc(n.replace(/\s+/g, ' ').trim())} )` : '( ........................................... )';
-  const REQ = [['สำเนาบัตรประจำตัวประชาชน', 'สำเนาบัตรประชาชน'], ['รูปถ่าย 1.5 นิ้ว ไม่เกิน 6 เดือน', 'รูปถ่าย'], ['ใบแจ้งความ (กรณีสูญหาย)', 'ใบแจ้งความ'], ['ปพ.1 ฉบับเดิม (กรณีชำรุด)', 'ปพ.1 ฉบับที่ชำรุด'], ['หนังสือมอบอำนาจและสำเนาบัตรผู้ยื่นแทน', 'หนังสือมอบอำนาจ'], ['หลักฐานเปลี่ยนชื่อ–สกุล (ถ้ามี)', '']];
+  const REQ = [['สำเนาบัตรประจำตัวประชาชน', 'สำเนาบัตรประชาชน'], ['รูปถ่าย 3 × 4 ซม. (ปพ. รุ่นเก่า 2 นิ้ว)', 'รูปถ่าย'], ['ใบแจ้งความ (กรณีสูญหาย)', 'ใบแจ้งความ'], ['ปพ.1 ฉบับเดิม (กรณีชำรุด)', 'ปพ.1 ฉบับที่ชำรุด'], ['หนังสือมอบอำนาจและสำเนาบัตรผู้ยื่นแทน', 'หนังสือมอบอำนาจ'], ['หลักฐานเปลี่ยนชื่อ–สกุล (ถ้ามี)', '']];
   /* d = คำร้อง ({} = แบบเปล่า), n = ชื่อผู้ลงนาม */
   function html(d, n, logo, fonts) {
     const docs = d.docs || [], at = d.at ? new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' }) : '', lv = String(d.level || '');
@@ -56,5 +56,14 @@ ${box('ผู้อำนวยการ', `${k(0, 'อนุมัติ')}${k(
     w.document.fonts.ready.then(() => setTimeout(() => w.print(), 300));
   }
   ACT.pp1blank = () => print();
-  window.PPForm = { print, build };
+  /* บัญชีคำร้อง ปพ.1 เรียงตามลำดับที่มายื่น (A4 แนวนอน) */
+  function ledger(title, head, rows) {
+    const w = window.open('', '_blank');
+    if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัป', 'err');
+    w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title><style>${fontCss()}@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font:14pt/1.15 "THSarabunNew","TH Sarabun New",Sarabun,sans-serif;margin:0;color:#000}h1{font-size:18pt;margin:0;text-align:center}p{margin:0 0 3mm;text-align:center}table{width:100%;border-collapse:collapse}th,td{border:.25mm solid #000;padding:.8mm 1.4mm;text-align:left;vertical-align:top}th{background:#ececec;text-align:center}thead{display:table-header-group}tr{break-inside:avoid}.bar{text-align:center;padding:10px}.bar button{font:600 16px sans-serif;padding:10px 18px}@media print{.bar{display:none}}</style></head><body>
+<div class="bar"><button type="button" onclick="print()">พิมพ์ / บันทึกเป็น PDF</button></div><h1>${esc(title)}</h1><p>งานวัดและประเมินผลการศึกษา โรงเรียนวรราชาทินัดดามาตุวิทยา</p>
+<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
+    w.document.close(); w.focus(); w.document.fonts.ready.then(() => setTimeout(() => w.print(), 300));
+  }
+  window.PPForm = { print, build, ledger };
 })();

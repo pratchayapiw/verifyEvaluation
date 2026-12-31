@@ -17,7 +17,7 @@
     return d;
   };
   const E = { uid: null, rows: null, msg: '', draft: {} };
-  const P = { rows: null, msg: '', kind: 'สูญหาย', q: '', draft: {} };
+  const P = { rows: null, msg: '', kind: 'สูญหาย', q: '', draft: {}, month: '', newest: false };
   const must = r => { if (r.error) throw r.error; return r.data; };
   const fail = e => /pp1_/.test(e.message || '') ? 'ยังไม่ได้ตั้งค่าฐานข้อมูล ปพ.1 ให้รันไฟล์ supabase/pp1.sql ใน Supabase ก่อน' : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
   const docsOf = d => [...DOCS[d.kind], ...(d.proxy ? ['หนังสือมอบอำนาจ'] : [])];
@@ -32,12 +32,32 @@
   }
   const save = async d => must(await sb.from('pp1_requests').upsert({ id: d.id, data: d, updated_at: new Date().toISOString() }));
 
+  /* ประวัติคำร้อง: เก็บวันเวลาและผู้บันทึกทุกขั้นไว้ในคำร้อง (data.log) ลำดับที่นับตามเวลามายื่นในแต่ละปี พ.ศ. */
+  const stamp = act => ({ at: new Date().toISOString(), by: U.me?.email || '', act });
+  const thTime = iso => new Date(iso).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.';
+  const byTime = (a, b) => String(a.at).localeCompare(String(b.at));
+  const monthOf = d => { const t = new Date(d.at); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
+  const requests = () => (P.rows || []).filter(d => d.type !== 'pp6').sort(byTime);
+  const queue = () => { const n = {}, m = new Map(); requests().forEach(d => { const y = new Date(d.at).getFullYear() + 543; n[y] = (n[y] || 0) + 1; m.set(d.id, `${n[y]}/${y}`); }); return m; };
+  const history = d => d.log?.length ? d.log : [{ at: d.at, by: '', act: 'รับคำร้อง' }];
+  const HEAD = ['ลำดับที่', 'วันเวลาที่ยื่น', 'เลขคำร้อง', 'ชื่อ-สกุลเจ้าของเอกสาร', 'เลขประจำตัว', 'ระดับ/ปีที่จบ', 'กรณี', 'ผู้ยื่นแทน', 'ชุดที่/เลขที่ ปพ.1', 'วันที่ออกฉบับแทน', 'สถานะ', 'ผู้บันทึก'];
+  const ledgerRows = () => { const no = queue(); return requests().filter(d => !P.month || monthOf(d) === P.month).map(d => [no.get(d.id), thTime(d.at), d.no, d.name, d.sid || '-', `${d.level} / ${d.gradYear || '-'}`, d.kind, d.proxy || '-', d.printed ? `${d.printed.set} / ${d.printed.no}` : '-', d.printed ? d.printed.date : '-', STEPS[d.step], history(d)[0].by || '-']); };
+  const ledgerTitle = () => 'บัญชีคำร้องขอ ปพ.1 กรณีชำรุด/สูญหาย' + (P.month ? ' เดือน' + new Date(P.month + '-15T12:00:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) : '');
+  function ledgerView() {
+    const months = [...new Set(requests().map(monthOf))].reverse(), rows = ledgerRows();
+    return `<details class="card" style="margin-top:16px" data-keep="ledger" ${P.month || P.book ? 'open' : ''}><summary><b>📒 ประวัติคำร้อง: ใครมายื่นวันและเวลาไหน (กดเพื่อเปิด)</b></summary>
+      <div class="row" style="margin:10px 0"><label>เดือน <select data-ch="pp1month"><option value="">ทั้งหมด</option>${months.map(m => `<option value="${m}" ${P.month === m ? 'selected' : ''}>${new Date(m + '-15T12:00:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}</option>`).join('')}</select></label>
+      <button type="button" class="btn btn-blue sm" data-act="pp1book">พิมพ์บัญชี (PDF)</button><button type="button" class="btn sm" data-act="pp1xlsx">ดาวน์โหลด Excel</button></div>
+      <div class="tablewrap"><table><thead><tr>${HEAD.map(h => `<th${h === 'สถานะ' || h === 'ผู้บันทึก' ? ' style="min-width:170px"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${HEAD.length}">ยังไม่มีคำร้อง</td></tr>`}</tbody></table></div></details>`;
+  }
+
   const field = (k, label, extra = '') => `<div><label for="pp1-${k}">${label}</label><input id="pp1-${k}" data-in="pp1f" data-f="${k}" value="${esc(P.draft[k])}" ${extra}></div>`;
   function view() {
     if (!CLOUD) return '<div class="card"><h2>ปพ.1</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
     const q = P.q.trim();
-    const list = P.rows.filter(d => d.type !== 'pp6').filter(d => !q || [d.no, d.sid, d.name].join(' ').includes(q));
+    const no = queue(), list = requests().filter(d => !q || [d.no, d.sid, d.name].join(' ').includes(q));
+    if (P.newest) list.reverse();
     return `<div class="card"><h2>รับคำร้อง ปพ.1 กรณีชำรุด / สูญหาย</h2><p class="muted small">เฉพาะนักเรียนที่จบแล้ว ระดับ ม.3 และ ม.6</p>
       <form data-form="pp1new"><div class="grid g3">
         <div><label for="pp1-kind">กรณี</label><select id="pp1-kind" data-ch="pp1kind">${Object.keys(DOCS).map(k => `<option ${P.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
@@ -47,14 +67,16 @@
       </div><p class="muted small">หลักฐานที่ต้องใช้ตรวจและติ๊กในตารางด้านล่าง</p>
       <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button> <button type="button" class="btn btn-blue" data-act="pp1blank">พิมพ์แบบคำร้องเปล่า (PDF)</button></form></div>
     <div class="card" style="margin-top:16px"><div class="between wrap"><h2 style="margin:0">ทะเบียนคำร้อง</h2>
-      <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
+      <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label>
+      <label>เรียงลำดับ <select data-ch="pp1sort"><option value="">มายื่นก่อนอยู่บน</option><option value="1" ${P.newest ? 'selected' : ''}>ล่าสุดอยู่บน</option></select></label></div>
       <p role="status">${esc(P.msg)}</p>
       ${list.map(d => `<div style="border-top:1px solid var(--line);padding:12px 0">
-        <b>${esc(d.no)} · ${esc(d.name)}</b> · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
+        <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${d.ext ? ' · ยื่นออนไลน์ โทร ' + esc(d.phone) : ''} · <span>${esc(STEPS[d.step])}</span>
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${esc(d.id)}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         <div class="row">${d.step < STEPS.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${esc(d.id)}">ต่อไป: ${STEPS[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
-    </div>`;
+        <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button>${canPrint(d) ? `<label class="small">วันที่ออก ปพ.1 ฉบับแทน <input type="date" data-ch="pp1date" data-id="${esc(d.id)}" value="${esc(issueDate(d))}"></label><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${esc(d.id)}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button>` : ''}</div>
+        <details class="small" style="margin-top:6px"><summary>ประวัติของคำร้องนี้ (${history(d).length})</summary><ul style="margin:4px 0 0">${history(d).map(h => `<li>${thTime(h.at)} · ${esc(h.act)}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul></details></div>`).join('') || '<p class="muted">ยังไม่มีรายการ</p>'}
+    </div>${ledgerView()}`;
   }
   const pp6List = () => {
     if (!CLOUD) return '';
@@ -85,8 +107,9 @@
       ${E.rows.filter(d => d.type === type).map(d => `<p><b>${esc(d.no)}</b> · ${esc(d.name)} · <span class="badge">${steps(d)[d.step]}</span></p>`).join('') || '<p class="muted">ยังไม่มีคำร้อง</p>'}</div>`;
   }
   const find = id => P.rows.find(d => d.id === id);
-  async function change(d, edit) {
+  async function change(d, edit, act) {
     const next = { ...d, docs: [...d.docs] }; edit(next);
+    if (act) next.log = [...history(d), stamp(act)];
     try { await save(next); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
     render();
   }
@@ -114,6 +137,8 @@
   /* พิมพ์ ปพ.1 จากคลังไฟล์: เปลี่ยนวันที่ออกเป็นวันที่ทำฉบับแทน และพิมพ์ตราแดง "ออกให้แทนฉบับ..." ในช่องหมายเหตุ (ไม่สร้างลายเซ็นหรือตราโรงเรียน) */
   async function reissue(d) {
     if (!d.sid) return toast('คำร้องนี้ไม่มีเลขประจำตัว จึงค้นไฟล์ ปพ.1 ไม่ได้', 'err');
+    const w = PPPrint.open(); if (!w) return;
+    let sent = false;
     try {
       let rows = must(await sb.from('pp1_files').select('year,room,path,pp1_set,pp1_no,scan').eq('sid', d.sid).order('year', { ascending: false }));
       const level = (String(d.level).match(/[36]/) || [])[0];
@@ -146,9 +171,16 @@
         const t = await textImage(pdf, text, 96, '#c00000', true);
         last.drawImage(t.img, { x: cx - t.w * sm / 2, y: cy + 5 - n * 20 - (t.h - t.base) * sm, width: t.w * sm, height: t.h * sm });
       }
-      await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
+      /* ไฟล์สแกนไม่มีข้อความคู่ฉบับ (คำสั่ง สพฐ. 5/2556) เติมท้ายช่องหมายเหตุ */
+      if (f.scan) for (const [n, text] of ['เอกสารฉบับนี้เป็นเอกสารคู่ฉบับของเอกสารต้นฉบับ', `ชุดที่ ${f.pp1_set}  เลขที่ ${f.pp1_no}`].entries()) {
+        const t = await textImage(pdf, text, 96, '#000'), s8 = 8 / 96;
+        last.drawImage(t.img, { x: width * 0.655, y: height * 0.05 - n * 13 - (t.h - t.base) * s8, width: t.w * s8, height: t.h * s8 });
+      }
+      await PPPrint.fill(w, await pdf.save(), `ปพ.1 ฉบับแทน ${d.sid}`); sent = true;
+      await change(d, n => { n.printed = { set: f.pp1_set, no: f.pp1_no, date: when }; }, `พิมพ์ ปพ.1 ฉบับแทน ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} ลงวันที่ ${when}`);
       toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line || filled ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line || filled ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
+    finally { if (!sent) w.close(); }
   }
 
   VIEWS.splice(VIEWS.findIndex(v => v[0] === 'grads'), 0, ['pp1', '📄 ปพ.1 ชำรุด/สูญหาย']);
@@ -172,11 +204,11 @@
   IN.pp1f = e => { P.draft[e.dataset.f] = e.value; };
   CH.pp1kind = e => { P.kind = e.value; };
   CH.pp1q = e => { P.q = e.value; render(); };
-  CH.pp1doc = e => change(find(e.dataset.id), d => { d.docs = d.docs.filter(x => x !== e.dataset.doc); if (e.checked) d.docs.push(e.dataset.doc); });
+  CH.pp1doc = e => change(find(e.dataset.id), d => { d.docs = d.docs.filter(x => x !== e.dataset.doc); if (e.checked) d.docs.push(e.dataset.doc); }, (e.checked ? 'รับหลักฐาน: ' : 'ยกเลิกการติ๊กหลักฐาน: ') + e.dataset.doc);
   ACT.pp1next = b => {
     const d = find(b.dataset.id);
     if (!complete(d)) return toast('หลักฐานยังไม่ครบ', 'err');
-    change(d, n => { n.step++; });
+    change(d, n => { n.step++; }, STEPS[d.step + 1]);
   };
   /* จากผลค้นหา: เติมข้อมูลลงแบบรับคำร้อง */
   ACT.pp1use = b => {
@@ -186,12 +218,21 @@
   };
   ACT.pp1print = b => PPForm.print(find(b.dataset.id));
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
-  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }); };
+  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) change(find(e.dataset.id), d => { d.issueDate = e.value; }, 'กำหนดวันที่ออก ' + thDate(e.value)); };
+  CH.pp1sort = e => { P.newest = !!e.value; render(); };
+  CH.pp1month = e => { P.month = e.value; P.book = true; render(); };
+  ACT.pp1book = () => PPForm.ledger(ledgerTitle(), HEAD, ledgerRows());
+  ACT.pp1xlsx = () => {
+    const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([HEAD, ...ledgerRows()]); ws['!cols'] = HEAD.map((h, i) => ({ wch: [9, 24, 20, 28, 12, 14, 9, 20, 18, 18, 26, 26][i] }));
+    XLSX.utils.book_append_sheet(wb, ws, 'คำร้อง ปพ.1');
+    saveFile(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `บัญชีคำร้อง-ปพ1${P.month ? '-' + P.month : ''}.xlsx`);
+  };
   FORMS.pp1new = async () => {
     const t = Object.fromEntries(Object.entries(P.draft).map(([k, v]) => [k, String(v).trim()]));
     if (!t.name || !t.level || !t.phone) return toast('กรอกชื่อ ระดับ และโทรศัพท์', 'err');
+    if (/^[-–—.]+$/.test(t.proxy || '')) t.proxy = '';
     const now = new Date(), id = crypto.randomUUID();
-    const d = { ...t, id, kind: P.kind, step: 0, docs: [], at: now.toISOString(), no: `ปพ1-${now.getFullYear() + 543}-${id.slice(0, 6).toUpperCase()}` };
+    const d = { ...t, id, kind: P.kind, step: 0, docs: [], log: [stamp('รับคำร้อง')], at: now.toISOString(), no: `ปพ1-${now.getFullYear() + 543}-${id.slice(0, 6).toUpperCase()}` };
     try { await save(d); P.rows.unshift(d); P.draft = {}; toast('บันทึกคำร้อง ' + d.no); } catch (e) { toast(fail(e), 'err'); }
     render();
   };
