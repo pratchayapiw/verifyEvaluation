@@ -31,7 +31,7 @@ h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.
     const box = (title, checks, name, pos) => `<div><b>${title}</b><div class="ck">${checks.map(c => `<div>${c}</div>`).join('')}</div><div class="sg"><div>ลงชื่อ ......................................</div><div>${who(name)}</div><div>${pos}</div><div>${DATE}</div></div></div>`;
     return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=820"><title>แบบคำร้องขอ ปพ.1${d.no ? ' ' + esc(d.no) : ''}</title><style>${fonts}${CSS}</style></head><body>
 <div class="bar"><button type="button" onclick="print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-<div class="sheet"><div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย (ผู้จบ ม.3 และ ม.6)</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
+<div class="sheet"><div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
 <div class="no">${f('เลขที่คำร้อง', d.no)}${f('วันที่', at)}</div></div>
 <div><b>เรื่อง</b>&emsp;ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน กรณี${d.kind ? esc(d.kind) : 'ชำรุด / สูญหาย'}<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</div>
 <section><h2>1. ข้อมูลเจ้าของเอกสาร</h2>
