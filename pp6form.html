@@ -59,10 +59,10 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
   const multi = () => $('relation').value !== 'นักเรียน', F = ['relation', 'phone', 'asker', 'reason', 'copies'];
   /* kids = ข้อมูลที่ฐานข้อมูลตอบกลับ + key (ชื่อที่กรอก ใช้ยืนยันอีกครั้งตอนส่ง) + on = Set("2568/1") */
   let kids = [], tried = '';
-  const all = k => k.years.flatMap(y => ['1', '2'].map(t => `${y.year}/${t}`)), box = (id, on, attr, t) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${attr} ${on ? 'checked' : ''}><span>${t}</span></label>`;
+  const all = k => k.years.flatMap(y => y.terms.map(t => `${y.year}/${t}`)), box = (id, on, attr, t) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${attr} ${on ? 'checked' : ''}><span>${t}</span></label>`;
   const draw = () => {
     $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="${esc(k.name)}"><div class="sh"><div><span>${esc(k.sid)}</span><div class="kn">${esc(k.name)}</div>ปัจจุบันอยู่ชั้น ${esc(k.room)}</div><button type="button" class="b2" data-del="${i}" aria-label="นำ ${esc(k.name)} ออก">${multi() ? 'ลบ' : 'เปลี่ยน'}</button></div>
-${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอทั้งหมด</b>')}${k.years.map(y => `<div class="yr"><b>${esc(y.room)} ปีการศึกษา ${esc(y.year)}</b><div class="ts">${['1', '2'].map(t => box(`k${i}y${y.year}t${t}`, k.on.has(`${y.year}/${t}`), `data-k="${i}" data-p="${esc(y.year)}/${t}"`, `ภาคเรียนที่ ${t}${y['end' + t] ? '' : ' <span class="nt">(ยังไม่สิ้นสุดภาคเรียน)</span>'}`)).join('')}</div></div>`).join('')}<p class="er" id="e${i}"></p></div>`).join('');
+${all(k).length ? box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอทั้งหมด</b>') : '<p class="er">ยังไม่มีไฟล์ ปพ.6 ของนักเรียนคนนี้ กรุณาติดต่องานวัดผล</p>'}${k.years.map(y => `<div class="yr"><b>${esc(y.room)} ปีการศึกษา ${esc(y.year)}</b><div class="ts">${y.terms.map(t => box(`k${i}y${y.year}t${t}`, k.on.has(`${y.year}/${t}`), `data-k="${i}" data-p="${esc(y.year)}/${t}"`, `ภาคเรียนที่ ${t}`)).join('')}</div></div>`).join('')}<p class="er" id="e${i}"></p></div>`).join('');
     const ps = [...new Set(kids.flatMap(all))].sort();
     $('bulk').hidden = kids.length < 2;
     $('bulk').innerHTML = kids.length < 2 ? '' : `<div class="st"><b>ติ๊กให้ทุกคนพร้อมกัน</b><div class="ts">${ps.map(p => box('b' + p.replace('/', 't'), kids.every(k => !all(k).includes(p) || k.on.has(p)), `data-bulk="${p}"`, `ปี ${p.slice(0, 4)} ภาคเรียนที่ ${p.slice(5)}`)).join('')}</div></div>`;
@@ -92,7 +92,7 @@ ${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอท�
     if (kids.some(k => +k.sid === +sid)) { $('pmsg').textContent = 'มีนักเรียนคนนี้ในรายชื่อแล้ว'; return; }
     const miss = await lookup([{ sid, name }], $('look')); if (!miss) return;
     if (miss.length) { $('pmsg').textContent = 'ไม่พบข้อมูล: เลขประจำตัวกับชื่อไม่ตรงกัน หรือไม่ใช่นักเรียนปัจจุบัน ถ้าแน่ใจว่าถูกต้องให้ติดต่องานวัดผล'; return; }
-    $('sid').value = $('fn').value = ''; $('all' + (kids.length - 1)).focus();
+    $('sid').value = $('fn').value = ''; ($('all' + (kids.length - 1)) || $('reason')).focus();
   };
   /* กรอกครบทั้งเลขและชื่อแล้วค้นให้เอง (ไม่ค้นซ้ำค่าเดิม) */
   ['sid', 'fn'].forEach(id => { $(id).addEventListener('change', () => { const a = ar($('sid').value), b = ar($('fn').value); if (/^\d{4,6}$/.test(a) && b.length >= 2 && tried !== a + '|' + b && !$('look').disabled) $('look').click(); }); $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('look').click(); } }; });
@@ -114,7 +114,7 @@ ${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอท�
     e.preventDefault(); $('msg').textContent = '';
     let first; for (const id in rules) { const m = rules[id](ar($(id).value)); mark($(id), m); if (m !== true) first = first || $(id); }
     if (!kids.length) { $('pmsg').textContent = 'ค้นหาข้อมูลนักเรียนก่อน แล้วติ๊กภาคเรียนที่ต้องการ'; first = first || $('sid'); }
-    kids.forEach((k, i) => { $('e' + i).textContent = k.on.size ? '' : 'ติ๊กภาคเรียนที่ต้องการอย่างน้อย 1 รายการ'; if (!k.on.size) first = first || $('all' + i); });
+    kids.forEach((k, i) => { $('e' + i).textContent = k.on.size ? '' : 'ติ๊กภาคเรียนที่ต้องการอย่างน้อย 1 รายการ'; if (!k.on.size) first = first || $('all' + i) || $('reason'); });
     if (first) { $('msg').textContent = 'ยังกรอกไม่ครบ ตรวจช่องที่มีข้อความสีแดง'; return first.focus(); }
     if (!$('consent').checked) { $('msg').textContent = 'ติ๊กรับรองข้อมูลก่อนส่ง'; return $('consent').focus(); }
     if ($('website').value) return;

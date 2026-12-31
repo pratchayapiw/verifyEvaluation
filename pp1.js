@@ -98,7 +98,7 @@
         <p class="muted small">ยื่น ${thTime(d.at)}${d.gradYear ? ` · ปีการศึกษา ${esc(d.gradYear)}` : ''}${d.term ? ` ${d.term === 'ทั้งปี' ? '' : 'ภาคเรียนที่ '}${esc(d.term)}` : ''}${d.copies ? ` · คนละ ${esc(d.copies)} ชุด` : ''}${d.relation ? ` · ผู้ยื่น: ${esc(d.asker || d.relation)}${d.asker ? ` (${esc(d.relation)})` : ''}` : ''}<br>เหตุผล: ${esc(d.reason)}</p>
         <details class="small" ${L.length <= 5 ? 'open' : ''}><summary>รายชื่อนักเรียน (${L.length})</summary><ol style="margin:4px 0 8px;padding-left:28px">${L.map(s => `<li>${esc(s.sid || '-')} · ${esc(s.name)} · ${esc(s.level)}${s.room ? '/' + esc(s.room) : ''}${s.picks ? `<br><span class="muted">ขอ: ${PP6.picks(s).map(esc).join(' · ')}</span>` : ''}</li>`).join('')}</ol></details>
         <div class="row">${d.step < STEPS6.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp6next" data-id="${esc(d.id)}">ต่อไป: ${STEPS6[d.step + 1]}</button>` : ''}
-        <button type="button" class="btn btn-green sm" data-act="pp6files" data-id="${esc(d.id)}">ค้นไฟล์ ปพ.6 ของคำร้องนี้</button><button type="button" class="btn btn-blue sm" data-act="pp6form" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button></div></div>`; };
+        <button type="button" class="btn btn-green sm" data-act="pp6doc" data-id="${esc(d.id)}">🖨️ พิมพ์ ปพ.6 ตามคำร้อง</button><button type="button" class="btn btn-outline sm" data-act="pp6files" data-id="${esc(d.id)}">ค้นไฟล์</button><button type="button" class="btn btn-blue sm" data-act="pp6form" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button></div></div>`; };
   const pp6List = () => {
     if (!CLOUD) return '';
     if (P.rows === null) { P.rows = []; load(); }
@@ -108,6 +108,10 @@
       <p><b>วันนี้จัดทำแล้ว ${used} จาก ${MAX6} คน</b> · เหลือจัดทำได้ ${Math.max(0, MAX6 - used)} คน · รอจัดทำ ${queue6} คน</p><p role="status">${esc(P.msg)}</p>
       ${wait.map(pp6Row).join('') || '<p class="muted">ไม่มีคำร้องที่รอดำเนินการ</p>'}
       ${done.length ? `<details style="margin-top:12px"><summary><b>ส่งมอบแล้ว (${done.length})</b></summary>${done.map(pp6Row).join('')}</details>` : ''}</div>`;
+  };
+  ACT.pp6doc = async b => {
+    const d = find(b.dataset.id), r = await PP6Files.print(kids(d), Math.min(Math.max(+d.copies || 1, 1), 5), 'ปพ.6 ' + d.no);
+    if (r) await change(d, () => {}, `พิมพ์ ปพ.6 ${r.n} ฉบับ`);
   };
   ACT.pp6form = b => PPForm.six(find(b.dataset.id));
   /* ใส่เลขประจำตัวและปีของคำร้องลงช่องค้นหาไฟล์ ปพ.6 ให้ */

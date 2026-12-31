@@ -16,13 +16,14 @@
     if (R.count === null) load();
     const ys = Object.keys(R.count || {}).sort().reverse(), now = String(thisYear());
     return `<div class="card" style="margin-top:16px"><h2>รายชื่อนักเรียนสำหรับแบบคำร้อง ปพ.6 ออนไลน์</h2>
-      <p class="muted small">นักเรียนกรอกเลขประจำตัวแล้วระบบจะขึ้นชั้น ปีการศึกษา และภาคเรียนจากรายชื่อนี้ ขอได้เฉพาะผู้ที่อยู่ในรายชื่อปีการศึกษา ${now}</p>
+      <p class="muted small">รายชื่อนี้มาจากไฟล์ ปพ.6 ที่นำเข้า ขอ ปพ.6 ได้เฉพาะผู้ที่อยู่ในรายชื่อปีการศึกษา ${now} และเลือกได้เฉพาะภาคเรียนที่มีไฟล์</p>
       ${ys.length ? `<p>${ys.map(y => `<span class="badge ${y === now ? 'ok' : 'info'}">ปี ${y}: ${R.count[y].toLocaleString('th-TH')} คน</span>`).join(' ')}</p>` : ''}
-      ${R.count && !R.count[now] ? `<p class="notice warn">ยังไม่มีรายชื่อนักเรียนปีการศึกษา ${now} แบบคำร้องออนไลน์จึงยังใช้ไม่ได้ ให้นำเข้าไฟล์ก่อน</p>` : ''}
+      ${R.count && !R.count[now] ? `<p class="notice warn">ยังไม่มีรายชื่อนักเรียนปีการศึกษา ${now} แบบคำร้องออนไลน์จึงยังใช้ไม่ได้ ให้นำเข้าไฟล์ ปพ.6 ก่อน</p>` : ''}
+      <details data-keep="p6r" ${R.log ? 'open' : ''}><summary>ปรับรายชื่อด้วย Excel (ถ้ามีนักเรียนย้ายเข้า/ออกหลังพิมพ์ ปพ.6)</summary>
       <div class="row"><label>ปีการศึกษาของไฟล์ <input size="6" inputmode="numeric" maxlength="4" data-in="p6ryear" value="${esc(R.year)}"></label>
       <button type="button" class="btn btn-outline sm" data-act="p6rtpl">ดาวน์โหลดแบบไฟล์ Excel</button></div>
       <p style="margin-top:10px"><label>ไฟล์รายชื่อ (Excel/CSV หลายไฟล์ได้ มีคอลัมน์ เลขประจำตัว ชื่อ-สกุล และชั้น/ห้อง)<br><input type="file" accept=".xlsx,.xls,.csv" multiple data-ch="p6rfile" ${R.busy ? 'disabled' : ''}></label></p>
-      <p role="status">${esc(R.log)}</p></div>`;
+      <p role="status">${esc(R.log)}</p></details></div>`;
   }
   const classOf = t => { const m = flat(t).match(/([1-6])\s*[\/\-.]\s*(\d{1,2})(?!\d)/); return m ? `ม.${m[1]}/${+m[2]}` : ''; };
   /* อ่านทุกแผ่นงาน: ชั้น/ห้องจากคอลัมน์ ถ้าไม่มีใช้ชื่อแผ่นงานหรือข้อความเหนือหัวตาราง */
@@ -71,5 +72,5 @@
     XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อ');
     saveFile(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'แบบรายชื่อนักเรียน.xlsx');
   };
-  window.PP6Roster = { view, read };
+  window.PP6Roster = { view, read, refresh: () => { R.count = null; } };
 })();

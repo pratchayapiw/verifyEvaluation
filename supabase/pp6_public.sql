@@ -15,6 +15,16 @@ alter table public.pp6_roster enable row level security;
 drop policy if exists "staff all" on public.pp6_roster;
 create policy "staff all" on public.pp6_roster for all to authenticated using (public.is_staff()) with check (public.is_staff());
 
+-- คลังไฟล์ ปพ.6 แยกภาคเรียน: 1 ไฟล์ต่อห้องต่อภาคเรียน แต่ละคนเก็บเลขหน้าของตนเอง (pages นับจาก 0)
+alter table public.pp6_files add column if not exists term text not null default '';
+alter table public.pp6_files add column if not exists pages int[];
+do $$ begin
+  if (select array_length(conkey, 1) from pg_constraint where conrelid = 'public.pp6_files'::regclass and contype = 'p') = 2 then
+    alter table public.pp6_files drop constraint pp6_files_pkey;
+    alter table public.pp6_files add primary key (sid, year, term);
+  end if;
+end $$;
+
 -- จำนวนครั้งที่ค้นไม่ตรง (กันการสุ่มเดาข้อมูลนักเรียน) เก็บเฉพาะค่าแฮชของที่อยู่เครือข่าย ลบเองหลัง 1 วัน
 create table if not exists public.pp6_lookup_fail (who text not null, at timestamptz not null default now(), n int not null);
 alter table public.pp6_lookup_fail enable row level security;
@@ -26,7 +36,7 @@ $$;
 create or replace function public.pp6_norm(t text) returns text language sql immutable set search_path = public as $$
   select regexp_replace(regexp_replace(btrim(coalesce(t, '')), '^(เด็กหญิง|เด็กชาย|นางสาว|นาย|นาง|ด\.\s*ญ\.|ด\.\s*ช\.|น\.\s*ส\.)\s*', ''), '\s+', ' ', 'g');
 $$;
--- ข้อมูลนักเรียนปัจจุบัน 1 คน เมื่อเลขและชื่อตรงกัน (null = ไม่ตรงหรือไม่ใช่นักเรียนปัจจุบัน)
+-- ข้อมูลนักเรียนปัจจุบัน 1 คน เมื่อเลขและชื่อตรงกัน (null = ไม่ตรงหรือไม่ใช่นักเรียนปัจจุบัน) ปี/ภาคเรียนมาจากไฟล์ ปพ.6 ที่มีจริง
 create or replace function public.pp6_student(p_sid text, p_name text) returns jsonb
 language sql stable security definer set search_path = public as $$
   with cur as (
@@ -36,11 +46,9 @@ language sql stable security definer set search_path = public as $$
       and (split_part(pp6_norm(r.name), ' ', 1) in (btrim(p_name), pp6_norm(p_name)) or replace(pp6_norm(r.name), ' ', '') = replace(pp6_norm(p_name), ' ', ''))
     limit 1),
   hist as (
-    select h.year, h.room from pp6_roster h, cur where h.sid = cur.sid and h.year <= cur.year
-    union select f.year, f.room from pp6_files f, cur where f.sid = cur.sid and f.year < cur.year and not exists (select 1 from pp6_roster h where h.sid = f.sid and h.year = f.year))
+    select f.year, f.room, jsonb_agg(f.term order by f.term) as terms from pp6_files f, cur where f.sid = cur.sid and f.term in ('1', '2') group by f.year, f.room)
   select jsonb_build_object('sid', cur.sid, 'name', cur.name, 'room', cur.room, 'years',
-    (select jsonb_agg(jsonb_build_object('year', year, 'room', room,
-       'end1', now() >= make_timestamptz(year::int - 543, 10, 11, 0, 0, 0, 'Asia/Bangkok'), 'end2', now() >= make_timestamptz(year::int - 542, 4, 1, 0, 0, 0, 'Asia/Bangkok')) order by year) from hist)) from cur;
+    coalesce((select jsonb_agg(jsonb_build_object('year', year, 'room', room, 'terms', terms) order by year, terms) from hist), '[]'::jsonb)) from cur;
 $$;
 create or replace function public.pp6_who() returns text language sql stable set search_path = public as $$
   select md5(coalesce(h ->> 'cf-connecting-ip', split_part(h ->> 'x-forwarded-for', ',', 1), '-')) from (select nullif(current_setting('request.headers', true), '')::jsonb h) x;
@@ -103,7 +111,7 @@ begin
     end if;
     if jsonb_typeof(e -> 'picks') is distinct from 'array' then raise exception 'เลือกปีการศึกษาและภาคเรียนอย่างน้อย 1 รายการต่อคน'; end if;
     select jsonb_agg(jsonb_build_object('year', y ->> 'year', 'term', tm, 'room', y ->> 'room') order by y ->> 'year', tm) into pk
-      from jsonb_array_elements(s -> 'years') y, unnest(array['1', '2']) tm where e -> 'picks' ? ((y ->> 'year') || '/' || tm);
+      from jsonb_array_elements(s -> 'years') y, jsonb_array_elements_text(y -> 'terms') tm where e -> 'picks' ? ((y ->> 'year') || '/' || tm);
     if pk is null then raise exception 'เลือกปีการศึกษาและภาคเรียนอย่างน้อย 1 รายการต่อคน'; end if;
     st := st || jsonb_build_object('sid', s ->> 'sid', 'name', s ->> 'name', 'level', split_part(s ->> 'room', '/', 1), 'room', split_part(s ->> 'room', '/', 2), 'picks', pk);
   end loop;
