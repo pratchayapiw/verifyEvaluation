@@ -1,6 +1,6 @@
 -- แบบคำร้องขอ ปพ.6 ออนไลน์ผ่านลิงก์ (pp6form.html) ไม่ต้องเข้าสู่ระบบ : รันหลัง pp1.sql (รันซ้ำได้)
 -- ผู้กรอกส่งคำร้องและดูสถานะของคำร้องที่รู้ทั้งเลขคำร้องและเบอร์โทรได้เท่านั้น อ่านรายการอื่นไม่ได้
--- 1 คำร้องมีนักเรียนได้ 1-100 คน รับได้ไม่จำกัดจำนวนคำร้องต่อวัน (เจ้าหน้าที่จัดทำวันละไม่เกิน 100 คน คุมที่หน้าเจ้าหน้าที่)
+-- 1 คำร้องมีนักเรียนได้ 1-100 คน รับรวมได้วันละไม่เกิน 300 คน นับตามวันเวลาไทย (เจ้าหน้าที่จัดทำวันละไม่เกิน 100 คน คุมที่หน้าเจ้าหน้าที่)
 create or replace function public.pp6_public_submit(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -15,6 +15,8 @@ declare
   st jsonb;
   n int;
   dup text;
+  used int;
+  day0 timestamptz := date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok';
   v_no text;
 begin
   if jsonb_typeof(p -> 'students') is distinct from 'array' then raise exception 'ไม่มีรายชื่อนักเรียน'; end if;
@@ -39,6 +41,11 @@ begin
     where r.updated_at > t - interval '10 minutes' and r.data ->> 'src' = 'link' and (r.data ->> 'at')::timestamptz > t - interval '10 minutes'
       and r.data ->> 'gradYear' = v_year and r.data ->> 'term' = v_term and s ->> 'sid' in (select e ->> 'sid' from jsonb_array_elements(st) e) limit 1;
   if dup is not null then raise exception 'เลขประจำตัว % มีคำร้องเมื่อสักครู่แล้ว ส่งซ้ำได้หลัง 10 นาที', dup; end if;
+  -- เพดานรับคำร้องรวมต่อวัน (นับจำนวนนักเรียน)
+  select coalesce(sum(jsonb_array_length(r.data -> 'students')), 0) into used from pp1_requests r
+    where r.updated_at >= day0 and r.data ->> 'src' = 'link' and (r.data ->> 'at')::timestamptz >= day0;
+  if used >= 300 then raise exception 'วันนี้รับคำร้องครบ 300 คนแล้ว กรุณายื่นใหม่พรุ่งนี้'; end if;
+  if used + n > 300 then raise exception 'วันนี้รับได้อีก % คน แต่คำร้องนี้มี % คน กรุณาลดรายชื่อหรือยื่นใหม่พรุ่งนี้', 300 - used, n; end if;
   v_no := 'ปพ6-' || (extract(year from t at time zone 'Asia/Bangkok')::int + 543) || '-' || upper(left(rid, 6));
   insert into pp1_requests (id, data) values (rid, jsonb_build_object(
     'id', rid, 'type', 'pp6', 'src', 'link', 'ext', true, 'kind', 'สูญหาย', 'step', 0, 'docs', '[]'::jsonb,
