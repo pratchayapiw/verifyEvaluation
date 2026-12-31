@@ -36,7 +36,7 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
 <div class="r"><div>สำเร็จการศึกษาระดับ&ensp;${k(/3/.test(lv), 'ม.3')}&ensp;${k(/6/.test(lv), 'ม.6')}</div>${f('ปีการศึกษา', d.gradYear)}${f('โทรศัพท์', d.phone)}</div>
 <div class="r">${f('ผู้ยื่นแทน (ถ้ามี) ชื่อ–สกุล', d.proxy, '', 'w2')}${f('เกี่ยวข้องเป็น', '')}</div>
 <h2>2. ความประสงค์</h2>
-<div class="r"><div>ขอ ปพ.1 ฉบับออกให้แทน เนื่องจากฉบับเดิม&ensp;${k(d.kind === 'ชำรุด', 'ชำรุด')}&ensp;${k(d.kind === 'สูญหาย', 'สูญหาย')}</div></div>
+<div class="r"><div>ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน เนื่องจากฉบับเดิม&ensp;${k(d.kind === 'ชำรุด', 'ชำรุด')}&ensp;${k(d.kind === 'สูญหาย', 'สูญหาย')}</div></div>
 <h2>3. หลักฐานประกอบคำร้อง</h2><div class="docs">${REQ.map(([t, key]) => k(key && docs.includes(key), t)).join('')}</div>
 <p class="t">ข้าพเจ้าขอรับรองว่าข้อความข้างต้นเป็นความจริง และหากพบฉบับเดิมที่สูญหาย จะนำส่งคืนโรงเรียน</p>
 <div class="sg req">ลงชื่อ ................................................ ผู้ยื่นคำร้อง<br>${who(d.proxy || d.name)}<br>${DATE}</div>
@@ -45,7 +45,7 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
 ${box('รองผู้อำนวยการ', `${k(0, 'เห็นควรอนุมัติ')}${k(0, 'ไม่เห็นควร เนื่องจาก')}<span>...............................................</span>`, n.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ')}
 ${box('ผู้อำนวยการ', `${k(0, 'อนุมัติ')}${k(0, 'ไม่อนุมัติ เนื่องจาก')}<span>...............................................</span>`, n.director, 'ผู้อำนวยการโรงเรียน')}</div>
 <div class="end"><b>การรับเอกสาร</b>&ensp;ข้าพเจ้าได้รับ ปพ.1 ฉบับออกให้แทนเรียบร้อยแล้ว<div class="r" style="margin-top:2.5mm">${f('ลงชื่อ', '', 'ผู้รับ', 'w2')}<span>${DATE}</span></div></div>
-<div class="r nt"><b>หมายเหตุ</b><span>ยื่นคำร้องขอ ปพ.1 แทนฉบับ${d.kind ? esc(d.kind) : 'ชำรุด/สูญหาย'}</span>${f('ครั้งที่', d.again?.n)}${f('วันที่', at2 && at2.toLocaleDateString('th-TH', { dateStyle: 'long' }), '', 'w2')}${f('เวลา', at2 && at2.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }), 'น.')}</div>
+<div class="r nt"><b>หมายเหตุ</b>${d.kind ? `<span>ยื่นคำร้องขอ ปพ.1 แทนฉบับ${esc(d.kind)}</span>` : `${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับชำรุด')}${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับสูญหาย')}<span>(เลือกอย่างใดอย่างหนึ่ง)</span></div><div class="r nt">`}${f('ครั้งที่', d.again?.n)}${f('วันที่', at2 && at2.toLocaleDateString('th-TH', { dateStyle: 'long' }), '', 'w2')}${f('เวลา', at2 && at2.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }), 'น.')}</div>
 </div></body></html>`;
   }
   const fontCss = () => [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => r instanceof CSSFontFaceRule && /THSarabunNew/.test(r.cssText)).map(r => r.cssText).join('');
@@ -66,5 +66,6 @@ ${box('ผู้อำนวยการ', `${k(0, 'อนุมัติ')}${k(
 <table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);
     w.document.close(); w.focus(); w.document.fonts.ready.then(() => setTimeout(() => w.print(), 300));
   }
-  window.PPForm = { print, build, ledger };
+  const six = d => { if (!PP6.print(d, { logo: document.querySelector('.brand-logo')?.src || 'logo.png', fonts: fontCss(), names: { registrar: signers().registrar?.name, deputy: signers().deputy?.name, director: S.settings.director } })) toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัป', 'err'); };
+  window.PPForm = { six, print, build, ledger };
 })();

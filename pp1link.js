@@ -13,7 +13,7 @@
   const printedAt = d => d.printed?.at || (d.log || []).filter(l => /^พิมพ์ ปพ\.1 ฉบับแทน/.test(l.act)).pop()?.at || '';
   const issues = (rows, sid, level) => rows.filter(d => d.type !== 'pp6' && d.sid && sidKey(d.sid) === sidKey(sid) && (!lvl(level) || !lvl(d.level) || lvl(d.level) === lvl(level)) && printedAt(d))
     .sort((a, b) => String(a.at).localeCompare(String(b.at))).map((d, i) => ({ d, n: i + 1, at: printedAt(d) }));
-  const noteText = x => { const t = new Date(x.at); return `ยื่นคำร้องขอ ปพ.1 แทนฉบับ${x.d.kind === 'ชำรุด' ? 'ชำรุด' : 'สูญหาย'} ครั้งที่ ${x.n} วันที่ ${t.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} เวลา ${t.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`; };
+  const noteText = x => { const t = new Date(x.at); return `ยื่นคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1) แทนฉบับ${x.d.kind === 'ชำรุด' ? 'ชำรุด' : 'สูญหาย'} ครั้งที่ ${x.n} วันที่ ${t.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} เวลา ${t.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`; };
 
   /* ---------- 2) ตรวจคำร้องกับฐานข้อมูล ---------- */
   function check(d) {
