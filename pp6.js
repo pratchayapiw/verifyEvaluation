@@ -62,11 +62,12 @@ function archive(k, label) {
   const fail = e => new RegExp(k + '_|bucket', 'i').test(e.message || '') ? `ยังไม่ได้ตั้งค่าฐานข้อมูล ${label} ให้รันไฟล์ supabase/${k === 'pp6' ? 'pp6_public' : 'pp1_files'}.sql ใน Supabase ก่อน` : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
   const must = r => { if (r.error) throw r.error; return r.data; };
 
-  function view() {
+  /* part: 'search' = ช่องค้นหา, 'import' = ช่องนำเข้า, ว่าง = ทั้งสองส่วน */
+  function view(part) {
     if (!CLOUD) return `<div class="card"><h2>${label}</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>`;
     /* ปพ.1 ออกให้เฉพาะผู้จบ ม.3 และ ม.6 */
     const rooms = (k === 'pp1' ? [3, 6] : [1, 2, 3, 4, 5, 6]).flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
-    return `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
+    const search = () => `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
       <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว${k === 'pp1' ? ' หรือเลขที่ ปพ.1' : ''} (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
       <textarea id="${k}-q" rows="2" data-in="${k}q" autocomplete="off"${k === 'pp1' ? ' placeholder="พิมพ์ 2 ตัวอักษรขึ้นไป รายชื่อจะขึ้นให้เลือก"' : ''}>${esc(P.q)}</textarea>${k === 'pp1' ? `<div id="pp1-sug" role="group" aria-label="รายชื่อที่ตรงกัน" aria-live="polite">${sugView()}</div>` : ''}
       <div class="row" style="margin-top:10px">
@@ -80,12 +81,13 @@ function archive(k, label) {
         <button type="button" class="btn btn-primary sm" data-act="${k}get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
       <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp6' ? '<th>ภาคเรียน</th>' : ''}${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th><th></th>' : ''}</tr></thead><tbody>
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp6' ? `<td>${esc(r.term || '-')}</td>` : ''}${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-primary sm" data-act="pp1show" data-k="${esc(key(r))}">ดูหน้า 1–2</button> <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
-      </tbody></table></div>` : ''}${k === 'pp1' ? pagesView() : ''}</div>
-    <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
+      </tbody></table></div>` : ''}${k === 'pp1' ? pagesView() : ''}</div>`;
+    const imports = () => `<details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
       ${k === 'pp6' ? `<p><label>1. ไฟล์ ปพ.6 (ไฟล์ ZIP ที่ดาวน์โหลดทั้งโฟลเดอร์จาก Google Drive หรือ PDF หลายไฟล์)<br><input type="file" accept=".pdf,.zip" multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label><span class="muted small">ระบบอ่านชื่อ เลขประจำตัว ชั้น/ห้อง ปีการศึกษา และภาคเรียนจากในเอกสารเอง ไม่ต้องเปลี่ยนชื่อไฟล์ และใช้เป็นรายชื่อนักเรียนของแบบคำร้องออนไลน์ด้วย</span></p>
       <p><label>หรือเลือกทั้งโฟลเดอร์ (คอมพิวเตอร์)<br><input type="file" webkitdirectory multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label></p>` : `<p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือไฟล์รวมหลายคน/รายคนชื่อใดก็ได้'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>`}
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
       <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
+    return part === 'search' ? search() : part === 'import' ? imports() : search() + imports();
   }
   const log = t => { P.log = t; const e = document.getElementById(k + '-log'); if (e) e.textContent = t; };
 

@@ -1,6 +1,6 @@
 /* WNM-Educational Measurement and Evaluation Section Ver.1 — ระบบรับ–ส่งและตรวจสอบวุฒิการศึกษา (Prototype, เก็บข้อมูลในเบราว์เซอร์) */
 /* รุ่นของระบบ — release.py ปรับให้อัตโนมัติทุกครั้งที่ปรับปรุง ห้ามแก้ด้วยมือ */
-const APP_VERSION = { no: 'Ver.69', at: '31/12/2569 21:56' };
+const APP_VERSION = { no: 'Ver.70', at: '31/12/2569 22:08' };
 'use strict';
 
 /* ---------- ค่าคงที่ ---------- */
