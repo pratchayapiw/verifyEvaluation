@@ -5,7 +5,7 @@
 function archive(k, label) {
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
   const ID = /(?<![\u0E00-\u0E7FA-Za-z\d.])\d{5}(?![\d.])/;
-  const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false };
+  const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false, shown: [] };
   const key = r => r.year + '/' + r.sid;
 
   const load = src => new Promise((ok, no) => {
@@ -51,8 +51,8 @@ function archive(k, label) {
       ${P.rows.length ? `<div class="row"><button type="button" class="btn btn-blue sm" data-act="${k}all">เลือกทั้งหมด</button>
         <button type="button" class="btn btn-primary sm" data-act="${k}get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
       <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th><th></th>' : ''}</tr></thead><tbody>
-      ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
-      </tbody></table></div>` : ''}</div>
+      ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-primary sm" data-act="pp1show" data-k="${esc(key(r))}">ดูหน้า 1–2</button> <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
+      </tbody></table></div>` : ''}${k === 'pp1' ? pagesView() : ''}</div>
     <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
       <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือรายคน ปพ.1-2568-09502.pdf'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
@@ -60,13 +60,41 @@ function archive(k, label) {
   }
   const log = t => { P.log = t; const e = document.getElementById(k + '-log'); if (e) e.textContent = t; };
 
+  /* ปพ.1: แสดงภาพหน้า 1 และหน้า 2 ใต้ผลค้นหา (แสดงเองเมื่อพบไม่เกิน AUTO คน นอกนั้นกดปุ่ม "ดู") */
+  const AUTO = 3;
+  const hide = x => { x.imgs.forEach(u => URL.revokeObjectURL(u)); P.shown = P.shown.filter(y => y !== x); };
+  const pagesView = () => P.shown.map(x => `<section style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px" aria-label="ปพ.1 ${esc(x.r.sid)}">
+      <div class="row"><b>${esc(x.r.name || x.r.sid)} · ${esc(x.r.room)} · ปี ${esc(x.r.year)} · ชุดที่ ${esc(x.r.pp1_set || '-')} เลขที่ ${esc(x.r.pp1_no || '-')}</b>
+      <button type="button" class="btn sm" data-act="pp1hide" data-k="${esc(key(x.r))}">ปิด</button></div>
+      ${x.msg ? `<p role="status">${esc(x.msg)}</p>` : ''}
+      <div class="row" style="align-items:flex-start">${x.imgs.map((u, i) => `<figure style="margin:0;flex:1 1 320px;min-width:0"><figcaption class="small">หน้า ${i + 1} · <a href="${u}" target="_blank" rel="noopener">เปิดภาพเต็ม</a></figcaption><img src="${u}" alt="ปพ.1 หน้า ${i + 1} ของ ${esc(x.r.name || x.r.sid)}" style="display:block;width:100%;border:1px solid var(--line);background:#fff"></figure>`).join('')}</div></section>`).join('');
+  async function show(r) {
+    if (P.shown.some(x => key(x.r) === key(r))) return;
+    const x = { r, imgs: [], msg: 'กำลังเปิด ปพ.1…' }; P.shown.push(x); render();
+    try {
+      await libs();
+      const blob = must(await sb.storage.from(k).download(r.path));
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise, imgs = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 1500 / pg.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
+        c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        imgs.push(URL.createObjectURL(await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)))); c.width = c.height = 0;
+      }
+      doc.destroy();
+      if (!P.shown.includes(x)) { imgs.forEach(u => URL.revokeObjectURL(u)); return; }
+      x.imgs = imgs; x.msg = '';
+    } catch (e) { x.msg = 'เปิดไฟล์ไม่สำเร็จ: ' + (e.message || e); }
+    render();
+  }
+
   async function search() {
+    [...P.shown].forEach(hide);
     const words = P.q.split(/[,\n]+/).map(w => w.trim()).filter(Boolean);
     const year = P.year.trim();
     if (!words.length && !P.room) { P.msg = 'พิมพ์ชื่อหรือเลขประจำตัว หรือเลือกห้อง'; P.rows = []; return render(); }
     P.msg = 'กำลังค้นหา…'; P.rows = []; P.picked.clear(); render();
     try {
-      let sids = null; const missing = [];
+      let sids = null, named = 0; const missing = [];
       if (words.length) {
         sids = new Set();
         for (const w of words) {
@@ -79,7 +107,7 @@ function archive(k, label) {
           let q = sb.from('pp6_names').select('sid');
           w.split(/\s+/).forEach(part => { q = q.ilike('name', '%' + part.replace(/[%_\\]/g, '\\$&') + '%'); });
           const found = must(await q.limit(100));
-          found.forEach(x => sids.add(x.sid)); if (!found.length) missing.push(w);
+          found.forEach(x => sids.add(x.sid)); named += found.length; if (!found.length) missing.push(w);
         }
       }
       let rows = [];
@@ -97,9 +125,10 @@ function archive(k, label) {
       words.filter(w => /^\d+$/.test(w) && !rows.some(r => r.sid === w || r.pp1_no === w)).forEach(w => missing.push(w));
       P.rows = rows;
       if (words.length) rows.forEach(r => P.picked.add(key(r)));
-      P.msg = `พบ ${rows.length} รายการ` + (rows.length === 500 ? ' (แสดงสูงสุด 500)' : '') + (missing.length ? ' · ไม่พบ: ' + missing.join(', ') : '');
+      P.msg = `พบ ${rows.length} รายการ` + (rows.length === 500 ? ' (แสดงสูงสุด 500)' : '') + (missing.length ? ' · ไม่พบ: ' + missing.join(', ') : '') + (!rows.length && named ? ` · มีชื่อในระบบแล้ว แต่ยังไม่ได้นำเข้าไฟล์ ${label}` : '');
     } catch (e) { P.msg = fail(e); }
     render();
+    if (k === 'pp1' && P.rows.length <= AUTO) for (const r of [...P.rows]) await show(r);
   }
 
   async function download() {
@@ -215,6 +244,10 @@ function archive(k, label) {
   FORMS[k + 'search'] = search;
   ACT[k + 'all'] = () => { P.rows.forEach(r => P.picked.add(key(r))); render(); };
   ACT[k + 'get'] = download;
+  if (k === 'pp1') {
+    ACT.pp1show = b => { const r = P.rows.find(x => key(x) === b.dataset.k); if (r) show(r); };
+    ACT.pp1hide = b => { const x = P.shown.find(y => key(y.r) === b.dataset.k); if (x) { hide(x); render(); } };
+  }
   return view;
 }
   window.PPArchive = archive;
