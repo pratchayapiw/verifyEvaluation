@@ -56,9 +56,11 @@
   }
 
   const field = (k, label, extra = '') => `<div><label for="pp1-${k}">${label}</label><input id="pp1-${k}" data-in="pp1f" data-f="${k}" value="${esc(P.draft[k])}" ${extra}></div>`;
-  /* หมายเหตุครั้งที่ออกฉบับแทน (นับตามคำร้องที่พิมพ์แล้วของคนเดียวกัน) */
-  const mine = d => d.sid ? PPLink.issues(requests(), d.sid, d.level).find(x => x.d.id === d.id) : null;
-  const again = d => { const x = mine(d); return x ? `<p class="small" style="margin:4px 0"><b>หมายเหตุ</b> ${esc(PPLink.noteText(x))}</p>` : ''; };
+  /* หมายเหตุในแบบคำร้อง: ระบบกรอกครั้งที่ วันที่ และเวลาให้ เจ้าหน้าที่แก้ภายหลังได้ */
+  const mine = d => PPLink.noteOf(requests(), d);
+  const p2 = n => String(n).padStart(2, '0');
+  const again = d => { const x = mine(d), t = new Date(x.at), id = esc(d.id), f = (k, label, type, v, w) => `<label class="small">${label} <input type="${type}" data-ch="pp1note" data-id="${id}" data-f="${k}" value="${v}" ${type === 'number' ? 'min="1" max="99"' : ''} style="width:${w}"></label>`;
+    return `<fieldset style="border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;margin:8px 0"><legend class="small"><b>หมายเหตุ</b> ยื่นคำร้องขอ ปพ.1 แทนฉบับ${esc(d.kind)} <span class="muted">(${x.edited ? 'แก้ไขเอง' : 'ระบบกรอกให้ แก้ไขได้'})</span></legend><div class="row">${f('n', 'ครั้งที่', 'number', x.n, '5em')}${f('date', 'วันที่', 'date', `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`, '10.5em')}${f('time', 'เวลา', 'time', `${p2(t.getHours())}:${p2(t.getMinutes())}`, '9.5em')}${x.edited ? `<button type="button" class="btn btn-outline sm" data-act="pp1auto" data-id="${id}">ใช้ค่าอัตโนมัติ</button>` : ''}</div></fieldset>`; };
   function view() {
     if (!CLOUD) return '<div class="card"><h2>ปพ.1</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
@@ -141,7 +143,7 @@
   async function change(d, edit, act) {
     const next = { ...d, docs: [...d.docs] }; edit(next);
     if (act) next.log = [...history(d), stamp(act)];
-    try { await save(next); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
+    try { await save(next); Object.keys(d).forEach(k => { if (!(k in next)) delete d[k]; }); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
     render();
   }
   /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่พิมพ์ปัจจุบันเสมอ เจ้าหน้าที่แก้เองได้ ค่าที่แก้ใช้เฉพาะวันที่แก้ วันถัดไปกลับเป็นวันปัจจุบัน */
@@ -258,7 +260,13 @@
     Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
     render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
   };
-  ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: x && { n: x.n, at: x.at } }); };
+  ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: { n: x.n, at: x.at } }); };
+  CH.pp1note = e => {
+    const d = find(e.dataset.id), box = e.closest('fieldset'), v = k => box.querySelector(`[data-f="${k}"]`).value, n = parseInt(v('n'), 10), at = new Date(`${v('date')}T${v('time') || '00:00'}`);
+    if (!(n >= 1 && n <= 99) || isNaN(at)) { toast('กรอกครั้งที่ วันที่ และเวลาให้ถูกต้อง', 'err'); return render(); }
+    change(d, x => { x.note = { n, at: at.toISOString() }; }, `แก้หมายเหตุ ครั้งที่ ${n} ${thTime(at.toISOString())}`);
+  };
+  ACT.pp1auto = b => change(find(b.dataset.id), x => { delete x.note; }, 'หมายเหตุใช้ค่าอัตโนมัติ');
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
   const setDate = (id, v) => change(find(id), d => { d.issueDate = v; d.issueSet = today(); }, 'กำหนดวันที่ออก ' + thDate(v));
   CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) setDate(e.dataset.id, e.value); else render(); };

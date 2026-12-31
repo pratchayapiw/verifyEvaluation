@@ -11,8 +11,13 @@
   /* ---------- 3) ครั้งที่ออกฉบับแทน ---------- */
   /* เวลาพิมพ์ล่าสุดของคำร้อง: พิมพ์ซ้ำในคำร้องเดิมนับเป็นครั้งเดิม */
   const printedAt = d => d.printed?.at || (d.log || []).filter(l => /^พิมพ์ ปพ\.1 ฉบับแทน/.test(l.act)).pop()?.at || '';
-  const issues = (rows, sid, level) => rows.filter(d => d.type !== 'pp6' && d.sid && sidKey(d.sid) === sidKey(sid) && (!lvl(level) || !lvl(d.level) || lvl(d.level) === lvl(level)) && printedAt(d))
-    .sort((a, b) => String(a.at).localeCompare(String(b.at))).map((d, i) => ({ d, n: i + 1, at: printedAt(d) }));
+  /* ครั้งที่ = ลำดับการยื่นของคนเดียวกันระดับเดียวกัน · วันที่และเวลา = ตอนพิมพ์ ปพ.1 (ยังไม่พิมพ์ใช้เวลาปัจจุบัน) · เจ้าหน้าที่แก้ทับได้ (d.note) */
+  const samePerson = (d, sid, level, name) => d.type !== 'pp6' && (sid && d.sid ? sidKey(d.sid) === sidKey(sid) : !!name && normName(d.name) === normName(name)) && (!lvl(level) || !lvl(d.level) || lvl(d.level) === lvl(level));
+  const noteOf = (rows, d) => {
+    const n = rows.filter(x => samePerson(x, d.sid, d.level, d.name)).sort((a, b) => String(a.at).localeCompare(String(b.at))).findIndex(x => x.id === d.id) + 1;
+    return { d, n: d.note?.n || Math.max(n, 1), at: d.note?.at || printedAt(d) || new Date().toISOString(), edited: !!d.note };
+  };
+  const issues = (rows, sid, level) => rows.filter(d => d.sid && samePerson(d, sid, level) && printedAt(d)).map(d => noteOf(rows, d)).sort((a, b) => a.n - b.n);
   const noteText = x => { const t = new Date(x.at); return `ยื่นคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1) แทนฉบับ${x.d.kind === 'ชำรุด' ? 'ชำรุด' : 'สูญหาย'} ครั้งที่ ${x.n} วันที่ ${t.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })} เวลา ${t.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`; };
 
   /* ---------- 2) ตรวจคำร้องกับฐานข้อมูล ---------- */
@@ -135,5 +140,5 @@
     const p = getReq(b.dataset.r)?.persons[+b.dataset.i]; if (!p) return;
     p.note = [p.note, b.dataset.t].filter(Boolean).join(' '); save(); render(); toast('ใส่หมายเหตุในหนังสือตอบแล้ว');
   };
-  window.PPLink = { row, slot, checkHTML, check, loadFiles, issues, noteText };
+  window.PPLink = { noteOf, row, slot, checkHTML, check, loadFiles, issues, noteText };
 })();
