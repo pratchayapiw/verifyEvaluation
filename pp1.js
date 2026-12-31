@@ -138,11 +138,14 @@
         pg.drawImage(t.img, { x: line.x - 4 * sc, y: line.y - (t.h - t.base) * sc, width: t.w * sc, height: t.h * sc });
       }
       /* 2) ตราแดง "ออกให้แทนฉบับ..." ในช่องหมายเหตุหน้าสุดท้าย (หน้า 2) ข้อความคู่ฉบับเดิมในช่องยังอยู่ */
-      const mark = await textImage(pdf, `ออกให้แทนฉบับ${d.kind}`, 96, '#c00000', true), last = pages[pages.length - 1], { width, height } = last.getSize();
+      const last = pages[pages.length - 1], { width, height } = last.getSize();
       const note = f.scan ? null : (await PPText.pageItems(src, pages.length)).items.find(i => i.x > width * 0.6 && i.y < height * 0.3 && i.s.startsWith('หมายเห'));
-      const sm = 14 / 96, mw = mark.w * sm, mh = mark.h * sm, cx = width * 0.8, cy = note ? note.y - 38 : height * 0.14, red = PDFLib.rgb(0.75, 0, 0);
-      last.drawRectangle({ x: cx - mw / 2 - 6, y: cy - 12, width: mw + 12, height: 24, borderColor: red, borderWidth: 1.4 });
-      last.drawImage(mark.img, { x: cx - mw / 2, y: cy - 4 - (mark.h - mark.base) * sm, width: mw, height: mh });
+      const sm = 16 / 96, cx = width * 0.8, cy = note ? note.y - 36 : height * 0.14;
+      /* สองบรรทัด กึ่งกลางช่อง ไม่มีกรอบ */
+      for (const [n, text] of ['ออกให้แทน', `ฉบับ${d.kind}`].entries()) {
+        const t = await textImage(pdf, text, 96, '#c00000', true);
+        last.drawImage(t.img, { x: cx - t.w * sm / 2, y: cy + 5 - n * 20 - (t.h - t.base) * sm, width: t.w * sm, height: t.h * sm });
+      }
       await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
       toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line || filled ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line || filled ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
