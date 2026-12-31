@@ -1067,7 +1067,7 @@ button.role-card:active{transform:translateY(0) scale(.99)}
 /* เทียบเอกสารที่หน่วยงานส่งมากับ ปพ.1 ของโรงเรียน (หน้าตรวจสอบวุฒิ) */
 .tablewrap:has(.pp1cmp){container-type:inline-size}
 .pp1cmp-row>td{padding:8px!important}
-.pp1cmp{display:grid;gap:12px;min-width:0;position:sticky;left:8px;width:calc(100cqw - 16px)}
+.pp1cmp{display:grid;gap:12px;min-width:0;position:sticky;left:8px;width:100%;width:calc(100cqw - 16px)}
 .pp1cmp.two{grid-template-columns:1fr 1fr}
 .pp1cmp section{min-width:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
 .cmp-t{padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -1076,3 +1076,5 @@ button.role-card:active{transform:translateY(0) scale(.99)}
 .cmp-pages img{display:block;width:100%;background:#fff;border:1px solid var(--line)}
 .pp1cmp.is-empty .cmp-school .cmp-pages{display:none}
 @media (max-width:760px){.pp1cmp.two{grid-template-columns:1fr}.pp1cmp .cmp-pages{max-height:65vh}}
+/* จอเล็ก: ปุ่มข้อความยาวขึ้นบรรทัดใหม่ และช่องกรอกไม่ล้นจอ */
+@media (max-width:640px){.btn{white-space:normal;max-width:100%}.between>*,.row>*{min-width:0;max-width:100%}.row>input,.row>select{flex:1 1 100%}.row>input[type=checkbox],.row>input[type=radio]{flex:none}}

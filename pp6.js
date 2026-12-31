@@ -4,7 +4,7 @@
 /* ใช้ร่วมกันสองคลังเอกสาร: k = 'pp6' หรือ 'pp1' (ตาราง k_files และถังไฟล์ k) */
 function archive(k, label) {
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
-  const ID = /(?<![\u0E00-\u0E7FA-Za-z\d.])\d{5}(?![\d.])/;
+  const ID = /(?:^|[^\u0E00-\u0E7FA-Za-z\d.])(\d{5})(?![\d.])/;
   const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false, shown: [], sug: [], info: [] };
   const key = r => r.year + '/' + r.sid;
 
@@ -270,7 +270,7 @@ function archive(k, label) {
         for (let p = 1; p <= doc.numPages; p++) {
           const pg = await pageItems(doc, p), items = pg.items.map(i => i.s);
           let sid;
-          if (k === 'pp6') sid = (items.join(' ').match(ID) || [])[0];
+          if (k === 'pp6') sid = (items.join(' ').match(ID) || [])[1];
           else {
             /* ปพ.1: หน้าแรกของแต่ละคนมีป้าย "เลขประจำตัว..." ตามด้วยเลข หน้าถัดไปเป็นของคนเดิม */
             const j = items.findIndex((t, n) => t.startsWith('เลขประจ') && /^\d{4,6}$/.test(items[n + 1] || ''));
