@@ -4,7 +4,7 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap');
 :root{--p:#3d2f86;--line:#d5cfe6;--bg:#f4f1fa;--ink:#241d4f;--mute:#5d5780;--bad:#a5203c}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans Thai",sans-serif}
-header{background:var(--p);color:#fff;padding:22px 16px;border-bottom:4px solid #d4a63c}header>div,main{max-width:720px;margin:0 auto}.hh{display:flex;gap:14px;align-items:center}.hh img{background:#fff;border-radius:10px;padding:4px;flex:none}.st{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sh button{width:auto;min-height:44px;font-size:16px;padding:0 14px}details{margin-top:12px}summary{font-weight:600;cursor:pointer;padding:8px 0}
+header{background:var(--p);color:#fff;padding:22px 16px;border-bottom:4px solid #d4a63c}header>div,main{max-width:720px;margin:0 auto}.hh{display:flex;gap:14px;align-items:center}.hh img{background:#fff;border-radius:10px;padding:4px;flex:none}.st{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sh button{width:auto;min-height:44px;font-size:16px;padding:0 14px}details{margin-top:12px}.kn{font-size:18px;font-weight:700}.yr{border-top:1px solid var(--line);padding:10px 0 4px}.yr b{display:block}.ts{display:flex;flex-wrap:wrap;gap:4px 20px}.ts .ck{align-items:center;min-height:44px}.nt{color:var(--mute);font-size:14px}summary{font-weight:600;cursor:pointer;padding:8px 0}
 h1{font-size:21px;line-height:1.3;margin:0}header p{margin:4px 0 0}main{padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
 section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}h2{font-size:19px;margin:0 0 12px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.w{grid-column:1/-1}label,legend{font-weight:600;display:block;margin-bottom:4px;padding:0}
@@ -25,22 +25,25 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
 <div class="w" id="askbox" hidden><label for="asker">ชื่อ–สกุลผู้ยื่นคำร้อง</label><input id="asker" autocomplete="name" maxlength="120"></div>
 <p class="w mu" id="idnote" hidden>วันรับเอกสาร ให้นำบัตรประจำตัวประชาชนของผู้ยื่นมาแสดงต่อเจ้าหน้าที่</p>
 </div></section>
-<section><h2>2. เอกสารที่ขอ</h2><div class="g">
-<div><label for="gradYear">ปีการศึกษาที่ขอ</label><input id="gradYear" inputmode="numeric" maxlength="4"></div>
-<div><label for="term">ภาคเรียนที่ขอ</label><select id="term"><option value="">เลือกภาคเรียน</option><option value="1">ภาคเรียนที่ 1</option><option value="2">ภาคเรียนที่ 2</option><option>ทั้งปี</option></select></div>
+<section><h2>2. นักเรียนและ ปพ.6 ที่ขอ <span id="cnt"></span></h2>
+<p class="mu" style="margin:0 0 12px">ขอได้เฉพาะผู้ที่มีสถานะเป็นนักเรียนปัจจุบันของโรงเรียนวรราชาทินัดดามาตุวิทยา</p>
+<div id="bulk" hidden></div><div id="kids"></div>
+<div id="find"><div class="g"><div><label for="sid">เลขประจำตัวนักเรียน</label><input id="sid" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="เช่น 01234"></div>
+<div><label for="fn">ชื่อจริงของนักเรียน</label><input id="fn" maxlength="120" autocomplete="off" placeholder="ไม่ต้องใส่นามสกุล"></div></div>
+<button type="button" class="b2" id="look" style="margin-top:12px">ค้นหาข้อมูลนักเรียน</button>
+<details id="many" hidden><summary>วางรายชื่อหลายคนจาก Excel</summary><label for="paste">1 คนต่อ 1 บรรทัด: เลขประจำตัว ชื่อ–สกุล</label><textarea id="paste" rows="4" placeholder="01234 เด็กหญิงสมใจ ใจดี"></textarea><button type="button" class="b2" id="dopaste" style="margin-top:8px">ค้นหาทุกคนที่วาง</button></details></div>
+<p class="er" id="pmsg" role="alert"></p></section>
+<section><h2>3. รายละเอียดคำร้อง</h2><div class="g">
 <div class="w"><label for="reason">เหตุผลที่ขอ</label><textarea id="reason" rows="2" maxlength="200"></textarea></div>
 <div><label for="copies">จำนวนต่อคน</label><select id="copies"><option value="1">1 ชุด</option><option value="2">2 ชุด</option><option value="3">3 ชุด</option><option value="4">4 ชุด</option><option value="5">5 ชุด</option></select></div>
 <div class="hp" aria-hidden="true"><label for="website">เว้นว่าง</label><input id="website" tabindex="-1" autocomplete="off"></div>
 </div></section>
-<section><h2>3. รายชื่อนักเรียน <span id="cnt"></span></h2><div id="kids"></div>
-<div id="many" hidden><button type="button" class="b2" id="add">+ เพิ่มนักเรียน</button>
-<details><summary>วางรายชื่อหลายคนจาก Excel</summary><label for="paste">1 คนต่อ 1 บรรทัด: เลขประจำตัว ชื่อ–สกุล ชั้น/ห้อง</label><textarea id="paste" rows="4" placeholder="12345 เด็กหญิงสมใจ ใจดี ม.2/3"></textarea><button type="button" class="b2" id="dopaste" style="margin-top:8px">เพิ่มจากรายชื่อที่วาง</button></details><p class="mu" id="pmsg" role="status"></p></div></section>
 <section><label class="ck" for="consent"><input type="checkbox" id="consent" required><span>ข้าพเจ้ารับรองว่าข้อมูลเป็นความจริง และรับทราบว่าโรงเรียนจะใช้ข้อมูลนี้เพื่อจัดทำ ปพ.6 และติดต่อกลับเท่านั้น</span></label>
 <p id="msg" class="er" role="alert"></p><button id="send">ส่งคำร้อง</button></section></form>
 <section id="done" tabindex="-1" hidden><h2>ส่งคำร้องแล้ว</h2><p style="margin:0">เลขคำร้องของคุณ</p><p class="no" id="no"></p><p class="mu" style="margin-bottom:14px">บันทึกหรือถ่ายภาพหน้าจอนี้ไว้ ใช้คู่กับเบอร์โทรเพื่อตรวจสถานะด้านล่าง ผู้ปกครองหรือผู้รับมอบอำนาจให้นำบัตรประจำตัวประชาชนมาแสดงเมื่อรับเอกสาร</p><button type="button" id="prt" style="margin-bottom:10px">พิมพ์แบบคำร้อง / บันทึกเป็น PDF</button><button type="button" class="b2" id="new">ยื่นคำร้องอีกฉบับ</button></section>
 <section><h2>ตรวจสถานะคำร้อง</h2><form id="s" class="g" novalidate><div><label for="sno">เลขคำร้อง</label><input id="sno" placeholder="ปพ6-2569-XXXXXX" autocomplete="off"></div><div><label for="sph">โทรศัพท์ที่แจ้งไว้</label><input id="sph" type="tel"></div><div class="w"><button class="b2">ตรวจสถานะ</button></div></form><p id="sres" role="status" style="margin:10px 0 0;font-weight:600"></p></section>
 </main>
-<script src="config.js"></script><script src="pp6print.js?v=67"></script>
+<script src="config.js"></script><script src="pp6print.js?v=68"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), C = window.WNM_CONFIG || {}, ar = s => String(s).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).trim();
@@ -52,58 +55,79 @@ button{font:inherit;font-size:18px;font-weight:600;width:100%;min-height:52px;bo
     return j;
   };
   const net = e => e instanceof TypeError ? 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message;
-  const MAX = 100, KEYS = ['sid', 'name', 'level', 'room'], esc = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const now = new Date(), YEAR = now.getFullYear() + 543 - (now.getMonth() < 4 ? 1 : 0), multi = () => $('relation').value !== 'นักเรียน';
-  let last = null, kids = [{}];
-  const F = ['relation', 'phone', 'asker', 'gradYear', 'term', 'reason', 'copies'];
-  const pull = () => { kids = kids.map((k, i) => $('sid' + i) ? Object.fromEntries(KEYS.map(x => [x, ar($(x + i).value)])) : k); };
+  const MAX = 100, esc = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const multi = () => $('relation').value !== 'นักเรียน', F = ['relation', 'phone', 'asker', 'reason', 'copies'];
+  /* kids = ข้อมูลที่ฐานข้อมูลตอบกลับ + key (ชื่อที่กรอก ใช้ยืนยันอีกครั้งตอนส่ง) + on = Set("2568/1") */
+  let last = null, kids = [];
+  const all = k => k.years.flatMap(y => ['1', '2'].map(t => `${y.year}/${t}`)), box = (id, on, attr, t) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}" ${attr} ${on ? 'checked' : ''}><span>${t}</span></label>`;
   const draw = () => {
-    $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="นักเรียนคนที่ ${i + 1}">${multi() ? `<div class="sh"><b>คนที่ ${i + 1}</b>${kids.length > 1 ? `<button type="button" class="b2" data-del="${i}" aria-label="ลบคนที่ ${i + 1}">ลบ</button>` : ''}</div>` : ''}<div class="g">
-<div class="w"><label for="name${i}">คำนำหน้า ชื่อ–สกุล</label><input id="name${i}" maxlength="120" value="${esc(k.name)}" placeholder="เช่น เด็กหญิงสมใจ ใจดี"></div>
-<div class="w"><label for="sid${i}">เลขประจำตัวนักเรียน</label><input id="sid${i}" inputmode="numeric" maxlength="6" value="${esc(k.sid)}"></div>
-<div><label for="level${i}">ชั้น</label><select id="level${i}"><option value="">เลือกชั้น</option>${[1, 2, 3, 4, 5, 6].map(n => `<option ${k.level === 'ม.' + n ? 'selected' : ''}>ม.${n}</option>`).join('')}</select></div>
-<div><label for="room${i}">ห้อง</label><input id="room${i}" inputmode="numeric" maxlength="2" value="${esc(k.room)}" placeholder="เช่น 1"></div></div></div>`).join('');
-    $('many').hidden = !multi(); $('cnt').textContent = multi() ? `(${kids.length} คน)` : ''; $('add').disabled = kids.length >= MAX;
+    $('kids').innerHTML = kids.map((k, i) => `<div class="st" role="group" aria-label="${esc(k.name)}"><div class="sh"><div><span>${esc(k.sid)}</span><div class="kn">${esc(k.name)}</div>ปัจจุบันอยู่ชั้น ${esc(k.room)}</div><button type="button" class="b2" data-del="${i}" aria-label="นำ ${esc(k.name)} ออก">${multi() ? 'ลบ' : 'เปลี่ยน'}</button></div>
+${box('all' + i, k.on.size === all(k).length, `data-all="${i}"`, '<b>ขอทั้งหมด</b>')}${k.years.map(y => `<div class="yr"><b>${esc(y.room)} ปีการศึกษา ${esc(y.year)}</b><div class="ts">${['1', '2'].map(t => box(`k${i}y${y.year}t${t}`, k.on.has(`${y.year}/${t}`), `data-k="${i}" data-p="${esc(y.year)}/${t}"`, `ภาคเรียนที่ ${t}${y['end' + t] ? '' : ' <span class="nt">(ยังไม่สิ้นสุดภาคเรียน)</span>'}`)).join('')}</div></div>`).join('')}<p class="er" id="e${i}"></p></div>`).join('');
+    const ps = [...new Set(kids.flatMap(all))].sort();
+    $('bulk').hidden = kids.length < 2;
+    $('bulk').innerHTML = kids.length < 2 ? '' : `<div class="st"><b>ติ๊กให้ทุกคนพร้อมกัน</b><div class="ts">${ps.map(p => box('b' + p.replace('/', 't'), kids.every(k => !all(k).includes(p) || k.on.has(p)), `data-bulk="${p}"`, `ปี ${p.slice(0, 4)} ภาคเรียนที่ ${p.slice(5)}`)).join('')}</div></div>`;
+    $('cnt').textContent = multi() && kids.length ? `(${kids.length} คน)` : '';
+    $('find').hidden = kids.length >= (multi() ? MAX : 1); $('many').hidden = !multi();
   };
-  const rel = () => { pull(); const v = $('relation').value; $('askbox').hidden = !multi(); $('idnote').hidden = v === 'นักเรียน' || v === 'ครู'; if (!multi()) kids = kids.slice(0, 1); draw(); };
+  const rel = () => { const v = $('relation').value; $('askbox').hidden = !multi(); $('idnote').hidden = v === 'นักเรียน' || v === 'ครู'; if (!multi()) kids = kids.slice(0, 1); draw(); };
   $('relation').onchange = rel;
-  $('add').onclick = () => { pull(); const k = kids[kids.length - 1]; kids.push({ level: k.level, room: k.room }); draw(); $('name' + (kids.length - 1)).focus(); };
-  $('kids').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { pull(); kids.splice(+b.dataset.del, 1); draw(); $('add').focus(); } };
-  /* อ่านทีละบรรทัด ลำดับคอลัมน์สลับได้ มีเลขลำดับนำหน้าได้ */
-  $('dopaste').onclick = () => {
-    pull(); const bad = []; let n = 0; kids = kids.filter(k => k.name || k.sid);
-    $('paste').value.split('\n').map(ar).filter(Boolean).forEach(line => {
-      const c = line.match(/(?:ม\.?\s*|มัธยมศึกษาปีที่\s*)([1-6])\s*\/\s*(\d{1,2})/) || line.match(/(?:^|\s)([1-6])\/(\d{1,2})(?=\s|$)/), rest = c ? line.replace(c[0], ' ') : line, id = rest.match(/(?:^|[^\d])(\d{4,6})(?!\d)/);
-      const name = id ? rest.replace(id[1], ' ').replace(/[\d,]+\.?/g, ' ').replace(/\s+/g, ' ').trim() : '';
-      if (!id || name.length < 4) return bad.push(line);
-      if (kids.some(k => k.sid === id[1])) return;
-      if (kids.length >= MAX) return bad.push(line);
-      kids.push({ sid: id[1], name, level: c ? 'ม.' + c[1] : '', room: c ? c[2] : '' }); n++;
-    });
-    if (!kids.length) kids = [{}];
-    draw(); $('paste').value = bad.join('\n'); $('pmsg').textContent = `เพิ่มแล้ว ${n} คน` + (bad.length ? ` · อ่านไม่ได้หรือเกิน ${MAX} คน ${bad.length} บรรทัด (ยังอยู่ในช่อง)` : '');
+  $('kids').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { kids.splice(+b.dataset.del, 1); $('pmsg').textContent = ''; draw(); $('sid').focus(); } };
+  const redraw = id => { draw(); $(id) && $(id).focus(); };
+  $('kids').onchange = e => { const d = e.target.dataset, on = e.target.checked; if (d.all) { const k = kids[d.all]; k.on = new Set(on ? all(k) : []); } else if (d.p) kids[d.k].on[on ? 'add' : 'delete'](d.p); redraw(e.target.id); };
+  $('bulk').onchange = e => { const p = e.target.dataset.bulk; kids.forEach(k => { if (all(k).includes(p)) k.on[e.target.checked ? 'add' : 'delete'](p); }); redraw(e.target.id); };
+  /* list = [{sid, name}] คืนรายการที่ไม่พบ */
+  const lookup = async (list, btn) => {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังค้นหา…'; $('pmsg').textContent = '';
+    try {
+      const r = await rpc('pp6_public_lookup', { p: list }), miss = [];
+      r.forEach((x, i) => { if (!x) miss.push(list[i]); else if (!kids.some(k => k.sid === x.sid)) kids.push({ ...x, key: list[i].name, on: new Set() }); });
+      draw(); return miss;
+    } catch (x) { $('pmsg').textContent = net(x); return null; } finally { btn.disabled = false; btn.textContent = old; }
   };
-  const rules = { phone: v => /^0\d{8,9}$/.test(v.replace(/\D/g, '')) || 'กรอกเบอร์โทร 9–10 หลัก', asker: v => !multi() || v.length >= 4 || 'กรอกชื่อผู้ยื่นคำร้อง', gradYear: v => /^25\d\d$/.test(v) || 'กรอกปี พ.ศ. 4 หลัก', term: v => !!v || 'เลือกภาคเรียน', reason: v => !!v || 'กรอกเหตุผล' };
-  const kr = { name: v => v.length >= 4 && /\s/.test(v) || 'กรอกชื่อและนามสกุล', sid: (v, i) => !/^\d{4,6}$/.test(v) ? 'กรอกเลขประจำตัว 4–6 หลัก' : kids.findIndex(k => k.sid === v) < i ? 'เลขประจำตัวซ้ำกับคนก่อนหน้า' : true, level: v => !!v || 'เลือกชั้น', room: v => /^\d{1,2}$/.test(v) || 'กรอกเลขห้อง' };
-  const test = id => { const m = id.match(/^(name|sid|level|room)(\d+)$/), v = ar($(id).value); return m ? kr[m[1]](v, +m[2]) : rules[id] ? rules[id](v) : true; };
+  $('look').onclick = async () => {
+    const sid = ar($('sid').value), name = ar($('fn').value); $('pmsg').textContent = '';
+    mark($('sid'), /^\d{4,6}$/.test(sid) || 'กรอกเลขประจำตัว 4–6 หลัก'); mark($('fn'), name.length >= 2 || 'กรอกชื่อจริงของนักเรียน');
+    if (!/^\d{4,6}$/.test(sid) || name.length < 2) return;
+    if (kids.some(k => +k.sid === +sid)) { $('pmsg').textContent = 'มีนักเรียนคนนี้ในรายชื่อแล้ว'; return; }
+    const miss = await lookup([{ sid, name }], $('look')); if (!miss) return;
+    if (miss.length) { $('pmsg').textContent = 'ไม่พบข้อมูล: เลขประจำตัวกับชื่อไม่ตรงกัน หรือไม่ใช่นักเรียนปัจจุบัน ถ้าแน่ใจว่าถูกต้องให้ติดต่องานวัดผล'; return; }
+    $('sid').value = $('fn').value = ''; $('all' + (kids.length - 1)).focus();
+  };
+  ['sid', 'fn'].forEach(id => { $(id).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('look').click(); } }; });
+  $('dopaste').onclick = async () => {
+    const bad = [], list = [];
+    $('paste').value.split('\n').map(ar).filter(Boolean).forEach(line => {
+      const id = line.match(/(?:^|[^\d])(\d{4,6})(?!\d)/), rest = line.replace(/(?:ม\.?\s*)?[1-6]\s*\/\s*\d{1,2}/, ' '), name = id ? rest.replace(id[1], ' ').replace(/[\d,]+\.?/g, ' ').replace(/\s+/g, ' ').trim() : '';
+      if (!id || name.length < 2) bad.push(line); else if (!kids.some(k => +k.sid === +id[1]) && !list.some(x => +x.sid === +id[1])) list.push({ sid: id[1], name });
+    });
+    const over = list.splice(MAX - kids.length); if (!list.length) { $('pmsg').textContent = bad.length || over.length ? 'อ่านรายชื่อไม่ได้หรือเกิน 100 คน' : 'วางรายชื่อก่อน'; return; }
+    const n = kids.length, miss = await lookup(list, $('dopaste')); if (!miss) return;
+    const left = [...miss, ...over].map(x => `${x.sid} ${x.name}`).concat(bad); $('paste').value = left.join('\n');
+    $('pmsg').textContent = `พบ ${kids.length - n} คน` + (left.length ? ` · ไม่พบหรือเพิ่มไม่ได้ ${left.length} คน (ยังอยู่ในช่องที่วาง)` : '');
+  };
+  const rules = { phone: v => /^0\d{8,9}$/.test(v.replace(/\D/g, '')) || 'กรอกเบอร์โทร 9–10 หลัก', asker: v => !multi() || v.length >= 4 || 'กรอกชื่อผู้ยื่นคำร้อง', reason: v => !!v || 'กรอกเหตุผล' };
   const mark = (el, m) => { let e = $(el.id + '-er'); if (m === true) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); e && e.remove(); return; } el.setAttribute('aria-invalid', 'true'); if (!e) { e = document.createElement('p'); e.id = el.id + '-er'; e.className = 'er'; el.after(e); el.setAttribute('aria-describedby', e.id); } e.textContent = m; };
-  $('f').oninput = e => { if (e.target.getAttribute('aria-invalid')) { pull(); mark(e.target, test(e.target.id)); } };
+  $('f').oninput = e => { const id = e.target.id; if (e.target.getAttribute('aria-invalid')) mark(e.target, rules[id] ? rules[id](ar(e.target.value)) : true); };
   $('f').onsubmit = async e => {
-    e.preventDefault(); $('msg').textContent = ''; pull();
-    let first; [...Object.keys(rules), ...kids.flatMap((k, i) => ['name', 'sid', 'level', 'room'].map(x => x + i))].forEach(id => { const m = test(id); mark($(id), m); if (m !== true) first = first || $(id); });
-    if (first) { $('msg').textContent = 'ยังกรอกไม่ครบหรือไม่ถูกต้อง ตรวจช่องที่มีข้อความสีแดง'; return first.focus(); }
+    e.preventDefault(); $('msg').textContent = '';
+    let first; for (const id in rules) { const m = rules[id](ar($(id).value)); mark($(id), m); if (m !== true) first = first || $(id); }
+    if (!kids.length) { $('pmsg').textContent = 'ค้นหาข้อมูลนักเรียนก่อน แล้วติ๊กภาคเรียนที่ต้องการ'; first = first || $('sid'); }
+    kids.forEach((k, i) => { $('e' + i).textContent = k.on.size ? '' : 'ติ๊กภาคเรียนที่ต้องการอย่างน้อย 1 รายการ'; if (!k.on.size) first = first || $('all' + i); });
+    if (first) { $('msg').textContent = 'ยังกรอกไม่ครบ ตรวจช่องที่มีข้อความสีแดง'; return first.focus(); }
     if (!$('consent').checked) { $('msg').textContent = 'ติ๊กรับรองข้อมูลก่อนส่ง'; return $('consent').focus(); }
     if ($('website').value) return;
-    const d = { ...Object.fromEntries(F.map(k => [k, ar($(k).value)])), students: kids }; if (!multi()) d.asker = '';
+    const d = Object.fromEntries(F.map(k => [k, ar($(k).value)])); if (!multi()) d.asker = '';
     $('send').disabled = true; $('send').textContent = 'กำลังส่ง…';
-    try { const r = await rpc('pp6_public_submit', { p: { ...d, consent: true } }); last = { ...d, no: r.no, at: r.at }; $('no').textContent = r.no; $('sno').value = r.no; $('sph').value = d.phone; $('f').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0); }
-    catch (x) { $('msg').textContent = net(x); }
+    try {
+      const r = await rpc('pp6_public_submit', { p: { ...d, consent: true, students: kids.map(k => ({ sid: k.sid, name: k.key, picks: [...k.on] })) } });
+      if (r.error) throw new Error(r.error);
+      last = { ...d, students: r.students, no: r.no, at: r.at }; $('no').textContent = r.no; $('sno').value = r.no; $('sph').value = d.phone; $('f').hidden = true; $('done').hidden = false; $('done').focus(); scrollTo(0, 0);
+    } catch (x) { $('msg').textContent = net(x); }
     $('send').disabled = false; $('send').textContent = 'ส่งคำร้อง';
   };
   $('prt').onclick = () => { if (!PP6.print(last, { logo: new URL('logo.png', location.href).href })) alert('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ ให้อนุญาตป๊อปอัปแล้วกดใหม่'); };
-  const reset = () => { $('f').reset(); $('gradYear').value = YEAR; kids = [{}]; $('kids').innerHTML = ''; rel(); $('pmsg').textContent = ''; };
-  $('new').onclick = () => { reset(); $('f').hidden = false; $('done').hidden = true; $('relation').focus(); };
-  reset();
+  $('new').onclick = () => { $('f').reset(); kids = []; $('pmsg').textContent = ''; rel(); $('f').hidden = false; $('done').hidden = true; $('relation').focus(); };
+  rel();
   $('s').onsubmit = async e => {
     e.preventDefault(); const no = ar($('sno').value), ph = ar($('sph').value), o = $('sres');
     if (!no || !ph) { o.textContent = 'กรอกเลขคำร้องและเบอร์โทร'; return; }

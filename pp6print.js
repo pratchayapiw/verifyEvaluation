@@ -1,10 +1,16 @@
 /* แบบคำร้องขอ ปพ.6 สำหรับพิมพ์ (A4) ใช้ร่วมกันทั้งหน้ากรอกออนไลน์ (pp6form.html) และหน้าเจ้าหน้าที่ */
 window.PP6 = {
+  /* picks = [{year, term, room}] เช่น "ม.1/8 ปี 2568 ภาค 1, 2" (คำร้องรุ่นแรกไม่มี picks) */
+  picks(s) {
+    const y = {}; (s.picks || []).forEach(p => { (y[p.year] = y[p.year] || { room: p.room, t: [] }).t.push(p.term); });
+    return Object.keys(y).sort().map(k => `${y[k].room} ปีการศึกษา ${k} ภาคเรียนที่ ${y[k].t.join(', ')}`);
+  },
   FULL: 'แบบรายงานการพัฒนาคุณภาพผู้เรียนรายบุคคล (ปพ.6)',
   /* o = { logo, fonts, names: { registrar, deputy, director } } */
   html(d, o = {}) {
     const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const L = d.students && d.students.length ? d.students : [{ name: d.name, sid: d.sid, level: d.level, room: d.room }], n = o.names || {};
+    const pk = L.some(s => s.picks);
     const day = new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' }), who = x => x ? `( ${e(x)} )` : '( ............................................. )', DATE = 'วันที่ ......../......../..........';
     const box = (t, a, nm, pos) => `<div><b>${t}</b>${a.map(x => `<span><i class="k"></i>${x}</span>`).join('')}<div class="sg">ลงชื่อ ......................................<br>${who(nm)}<br>${pos}<br>${DATE}</div></div>`;
     const term = d.term === 'ทั้งปี' ? 'ทั้งปีการศึกษา' : d.term ? 'ภาคเรียนที่ ' + d.term : '';
@@ -21,8 +27,8 @@ table{width:100%;border-collapse:collapse}th,td{border:.25mm solid #000;padding:
 <div class="hd"><img src="${o.logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอ<br>${PP6.FULL}</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div><div class="no">เลขที่คำร้อง ${e(d.no)}<br>วันที่ ${day}</div></div>
 <p><b>เรื่อง</b>&emsp;ขอ${PP6.FULL}<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</p>
 <h2>1. ผู้ยื่นคำร้องและความประสงค์</h2><p>ผู้ยื่นคำร้อง <b>${e(d.asker || L[0].name)}</b>&emsp;เกี่ยวข้องเป็น <b>${e(d.relation || 'นักเรียน')}</b>&emsp;โทรศัพท์ <b>${e(d.phone)}</b></p>
-<p>ขอเอกสาร${d.gradYear ? ` ปีการศึกษา <b>${e(d.gradYear)}</b>` : ''} <b>${e(term)}</b>&emsp;คนละ <b>${e(d.copies || 1)}</b> ชุด&emsp;เหตุผล <b>${e(d.reason)}</b></p>
-<h2>2. รายชื่อนักเรียน (${L.length} คน)</h2><table><thead><tr><th style="width:12mm">ที่</th><th style="width:32mm">เลขประจำตัว</th><th>ชื่อ–สกุล</th><th style="width:24mm">ชั้น</th></tr></thead><tbody>${L.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${e(s.sid)}</td><td>${e(s.name)}</td><td class="c">${e(s.level)}${s.room ? '/' + e(s.room) : ''}</td></tr>`).join('')}</tbody></table>
+<p>ขอเอกสาร${pk ? 'ตามรายการในข้อ 2' : ''}${d.gradYear ? ` ปีการศึกษา <b>${e(d.gradYear)}</b>` : ''} <b>${e(term)}</b>&emsp;คนละ <b>${e(d.copies || 1)}</b> ชุด&emsp;เหตุผล <b>${e(d.reason)}</b></p>
+<h2>2. รายชื่อนักเรียน (${L.length} คน)</h2><table><thead><tr><th style="width:12mm">ที่</th><th style="width:26mm">เลขประจำตัว</th><th>ชื่อ–สกุล</th><th style="width:20mm">ชั้นปัจจุบัน</th>${pk ? '<th style="width:66mm">ปพ.6 ที่ขอ</th>' : ''}</tr></thead><tbody>${L.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="c">${e(s.sid)}</td><td>${e(s.name)}</td><td class="c">${e(s.level)}${s.room ? '/' + e(s.room) : ''}</td>${pk ? `<td>${PP6.picks(s).map(e).join('<br>')}</td>` : ''}</tr>`).join('')}</tbody></table>
 <div class="sg req">ลงชื่อ ........................................ ผู้ยื่นคำร้อง<br>${who(d.asker || L[0].name)}<br>${DATE}</div>
 <div class="end"><h2>3. ความเห็นและการพิจารณา</h2><div class="bx">${box('นายทะเบียน', ['ข้อมูลถูกต้อง', 'ไม่ถูกต้อง ........................'], n.registrar, 'นายทะเบียน')}${box('รองผู้อำนวยการ', ['เห็นควรอนุมัติ', 'ไม่เห็นควร ........................'], n.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ')}${box('ผู้อำนวยการ', ['อนุมัติ', 'ไม่อนุมัติ ........................'], n.director, 'ผู้อำนวยการโรงเรียน')}</div>
 <div class="rc"><b>การรับเอกสาร</b>&ensp;<i class="k"></i>ตรวจบัตรประจำตัวประชาชนแล้ว (กรณีผู้ปกครองหรือผู้รับมอบอำนาจยื่น)<br><span style="display:block;margin-top:3mm">ลงชื่อ ............................................................ ผู้รับเอกสาร&emsp;${DATE}</span></div></div></body></html>`;

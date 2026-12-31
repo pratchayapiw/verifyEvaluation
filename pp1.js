@@ -96,7 +96,7 @@
   const needID = d => /ผู้ปกครอง|บิดา|มารดา|มอบอำนาจ/.test(d.relation || '');
   const pp6Row = d => { const L = kids(d); return `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(d.no)} · ${L.length > 1 ? `นักเรียน ${L.length} คน` : esc(L[0].name)}</b> · โทร ${esc(d.phone)} · <span class="badge">${STEPS6[d.step]}</span>${needID(d) ? ' <span class="badge warn">ผู้ปกครอง/ผู้แทนยื่น: ตรวจบัตรก่อนมอบ</span>' : ''}
         <p class="muted small">ยื่น ${thTime(d.at)}${d.gradYear ? ` · ปีการศึกษา ${esc(d.gradYear)}` : ''}${d.term ? ` ${d.term === 'ทั้งปี' ? '' : 'ภาคเรียนที่ '}${esc(d.term)}` : ''}${d.copies ? ` · คนละ ${esc(d.copies)} ชุด` : ''}${d.relation ? ` · ผู้ยื่น: ${esc(d.asker || d.relation)}${d.asker ? ` (${esc(d.relation)})` : ''}` : ''}<br>เหตุผล: ${esc(d.reason)}</p>
-        <details class="small" ${L.length <= 5 ? 'open' : ''}><summary>รายชื่อนักเรียน (${L.length})</summary><ol style="margin:4px 0 8px;padding-left:28px">${L.map(s => `<li>${esc(s.sid || '-')} · ${esc(s.name)} · ${esc(s.level)}${s.room ? '/' + esc(s.room) : ''}</li>`).join('')}</ol></details>
+        <details class="small" ${L.length <= 5 ? 'open' : ''}><summary>รายชื่อนักเรียน (${L.length})</summary><ol style="margin:4px 0 8px;padding-left:28px">${L.map(s => `<li>${esc(s.sid || '-')} · ${esc(s.name)} · ${esc(s.level)}${s.room ? '/' + esc(s.room) : ''}${s.picks ? `<br><span class="muted">ขอ: ${PP6.picks(s).map(esc).join(' · ')}</span>` : ''}</li>`).join('')}</ol></details>
         <div class="row">${d.step < STEPS6.length - 1 ? `<button type="button" class="btn btn-primary sm" data-act="pp6next" data-id="${esc(d.id)}">ต่อไป: ${STEPS6[d.step + 1]}</button>` : ''}
         <button type="button" class="btn btn-green sm" data-act="pp6files" data-id="${esc(d.id)}">ค้นไฟล์ ปพ.6 ของคำร้องนี้</button><button type="button" class="btn btn-blue sm" data-act="pp6form" data-id="${esc(d.id)}">พิมพ์แบบคำร้อง (PDF)</button></div></div>`; };
   const pp6List = () => {
@@ -111,7 +111,7 @@
   };
   ACT.pp6form = b => PPForm.six(find(b.dataset.id));
   /* ใส่เลขประจำตัวและปีของคำร้องลงช่องค้นหาไฟล์ ปพ.6 ให้ */
-  ACT.pp6files = b => { const d = find(b.dataset.id); IN.pp6q({ value: kids(d).map(s => s.sid).filter(Boolean).join(', ') }); IN.pp6year({ value: d.gradYear || '' }); CH.pp6room({ value: '' }); FORMS.pp6search(); window.scrollTo(0, 0); };
+  ACT.pp6files = b => { const d = find(b.dataset.id); IN.pp6q({ value: kids(d).map(s => s.sid).filter(Boolean).join(', ') }); const ys = [...new Set(kids(d).flatMap(s => (s.picks || []).map(p => p.year)))]; IN.pp6year({ value: d.gradYear || (ys.length === 1 ? ys[0] : '') }); CH.pp6room({ value: '' }); FORMS.pp6search(); window.scrollTo(0, 0); };
 
   /* ---------- ผู้ใช้ภายนอก: ยื่นคำร้อง ปพ.6 และติดตามสถานะของตนเอง (ปพ.1 เจ้าหน้าที่รับคำร้องที่งานวัดผลเท่านั้น) ---------- */
   async function loadOwn(uid) {
@@ -214,7 +214,7 @@
   const archiveView = PPArchive('pp1', 'ปพ.1');
   VIEW_FN.pp1 = () => view() + (CLOUD ? `<div style="margin-top:16px;min-width:0">${archiveView()}${PPScan.view()}</div>` : '');
   const pp6View = VIEW_FN.pp6;
-  VIEW_FN.pp6 = () => pp6View() + pp6List();
+  VIEW_FN.pp6 = () => pp6View() + (CLOUD ? PP6Roster.view() : '') + pp6List();
   ACT.pp6next = async b => {
     const id = b.dataset.id; let d = find(id);
     if (d.step === 0) {
