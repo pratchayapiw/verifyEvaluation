@@ -36,6 +36,7 @@
       ['ระดับ', d.level, s.level, lvl(d.level) === lvl(s.level)],
       ['ปีการศึกษาที่จบ', d.gradYear || '-', acYear(s.gradDate) || '-', !!d.gradYear && thaiDigits(d.gradYear).trim() === acYear(s.gradDate)]
     ];
+    if (d.cid && s.cid) rows.push(['เลขประจำตัวประชาชน', maskCid(d.cid), maskCid(s.cid), PPId.norm(d.cid) === PPId.norm(s.cid)]);
     const file = FILES.get(fkey(d.sid, d.level)) || f && { pp1_set: f.set, pp1_no: f.no };
     if (file) rows.push(['ปพ.1 ชุดที่/เลขที่', `${file.pp1_set || '-'} / ${file.pp1_no || '-'}`, `${s.pp1Set || '-'} / ${s.pp1No || '-'}`, digits(file.pp1_no) === digits(s.pp1No) && +digits(file.pp1_set) === +digits(s.pp1Set)]);
     else rows.push(['ปพ.1 ชุดที่/เลขที่', 'ยังไม่มีไฟล์ในคลัง', `${s.pp1Set || '-'} / ${s.pp1No || '-'}`, null]);

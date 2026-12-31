@@ -1,5 +1,17 @@
 /* แบบคำร้องขอ ปพ.1 กรณีชำรุด/สูญหาย (A4 หน้าเดียว) ใช้ทั้งแบบเปล่าและแบบเติมข้อมูลจากคำร้อง
  * พิมพ์หรือบันทึกเป็น PDF จากหน้าต่างพิมพ์ของเบราว์เซอร์ */
+/* เลขประจำตัวประชาชนและโทรศัพท์ของคำร้อง ปพ.1 (บังคับกรอก) · นักเรียนไม่มีสัญชาติไทยใช้เลข G + 12 หลัก */
+window.PPId = {
+  norm: v => { const g = thaiDigits(String(v || '')).trim().toUpperCase().startsWith('G'); return g ? 'G' + digits(v) : cidOf(v); },
+  ok: v => { const c = PPId.norm(v); return cidOk(c) || /^G\d{12}$/.test(c); },
+  phoneOk: v => /^0\d{8,9}$/.test(digits(v)),
+  show: v => { const c = PPId.norm(v); return c.length === 13 ? [c[0], c.slice(1, 5), c.slice(5, 10), c.slice(10, 12), c[12]].join('-') : c; },
+  /* เลขจากฐานข้อมูลผู้จบ เมื่อเลขประจำตัวนักเรียนและระดับตรงกัน */
+  fromDb: d => { const s = d.sid && d.level && S.students.find(x => sidKey(x.sid) === sidKey(d.sid) && x.level === d.level); return s && (!d.name || normName(d.name) === normName(s.fname + s.lname)) ? s.cid || '' : ''; },
+  /* ผ่านเมื่อเลขถูกหลัก หรือตรงกับฐานข้อมูล */
+  good: d => !!d.cid && (PPId.ok(d.cid) || PPId.norm(d.cid) === PPId.norm(PPId.fromDb(d))),
+  miss: d => [...(PPId.good(d) ? [] : ['เลขประจำตัวประชาชน']), ...(PPId.phoneOk(d.phone) ? [] : ['โทรศัพท์'])]
+};
 (() => {
   /* ระยะบรรทัดกำหนดเป็นมิลลิเมตรทุกส่วน เพื่อให้ทุกเบราว์เซอร์จัดหน้าเท่ากัน · ที่เหลือท้ายหน้ากระจายเป็นช่องไฟระหว่างส่วนเท่า ๆ กัน */
   const CSS = `@page{size:A4;margin:12mm 17mm}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -37,7 +49,7 @@ h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.
 <div><b>เรื่อง</b>&emsp;ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน กรณี${d.kind ? esc(d.kind) : 'ชำรุด / สูญหาย'}<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</div>
 <section><h2>1. ข้อมูลเจ้าของเอกสาร</h2>
 <div class="r">${f('ชื่อ–สกุล (นาย/นาง/นางสาว)', d.name)}</div>
-<div class="r">${f('เลขประจำตัวนักเรียน', dash(d.sid))}${f('เลขประจำตัวประชาชน', '', '', 'w2')}</div>
+<div class="r">${f('เลขประจำตัวนักเรียน', dash(d.sid))}${f('เลขประจำตัวประชาชน', d.cid ? PPId.show(d.cid) : '', '', 'w2')}</div>
 <div class="r"><div>สำเร็จการศึกษาระดับ&ensp;${k(/3/.test(lv), 'ม.3')}&ensp;${k(/6/.test(lv), 'ม.6')}</div>${f('ปีการศึกษา', dash(d.gradYear))}${f('โทรศัพท์', dash(d.phone))}</div>
 <div class="r">${f('ผู้ยื่นแทน (ถ้ามี) ชื่อ–สกุล', dash(d.proxy), '', 'w2')}${f('เกี่ยวข้องเป็น', d.proxy ? '' : dash(''))}</div>
 </section><section><h2>2. ความประสงค์</h2>
