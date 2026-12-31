@@ -111,7 +111,7 @@
     return { img: await pdf.embedPng(c.toDataURL('image/png')), w: c.width, h: c.height, base: Math.round(px * 1.1) };
   };
 
-  /* พิมพ์ ปพ.1 จากคลังไฟล์: เปลี่ยนวันที่ออกเป็นวันที่ทำฉบับแทน และพิมพ์ "ออกให้แทนฉบับ..." (ไม่สร้างลายเซ็นหรือตราประทับ) */
+  /* พิมพ์ ปพ.1 จากคลังไฟล์: เปลี่ยนวันที่ออกเป็นวันที่ทำฉบับแทน และพิมพ์ตราแดง "ออกให้แทนฉบับ..." ในช่องหมายเหตุ (ไม่สร้างลายเซ็นหรือตราโรงเรียน) */
   async function reissue(d) {
     if (!d.sid) return toast('คำร้องนี้ไม่มีเลขประจำตัว จึงค้นไฟล์ ปพ.1 ไม่ได้', 'err');
     try {
@@ -137,10 +137,12 @@
         pg.drawRectangle({ x: line.x - 2, y: line.y - line.h * 0.25, width: Math.max(line.x2 - line.x, t.w * sc) + 4, height: line.h * 1.1, color: PDFLib.rgb(1, 1, 1) });
         pg.drawImage(t.img, { x: line.x - 4 * sc, y: line.y - (t.h - t.base) * sc, width: t.w * sc, height: t.h * sc });
       }
-      /* 2) ข้อความกำกับฉบับแทนที่ขอบบนทุกหน้า */
-      const mark = await textImage(pdf, `ออกให้แทนฉบับ${d.kind} วันที่ ${when}`, 54, '#c00000', true);
-      /* วางในขอบบนเหนือชื่อเอกสาร ไม่ทับข้อความเดิม */
-      pages.forEach(p => { const { width, height } = p.getSize(), ht = 13, wd = ht * mark.w / mark.h; p.drawImage(mark.img, { x: (width - wd) / 2, y: height - ht - 1, width: wd, height: ht }); });
+      /* 2) ตราแดง "ออกให้แทนฉบับ..." ในช่องหมายเหตุหน้าสุดท้าย (หน้า 2) ข้อความคู่ฉบับเดิมในช่องยังอยู่ */
+      const mark = await textImage(pdf, `ออกให้แทนฉบับ${d.kind}`, 96, '#c00000', true), last = pages[pages.length - 1], { width, height } = last.getSize();
+      const note = f.scan ? null : (await PPText.pageItems(src, pages.length)).items.find(i => i.x > width * 0.6 && i.y < height * 0.3 && i.s.startsWith('หมายเห'));
+      const sm = 14 / 96, mw = mark.w * sm, mh = mark.h * sm, cx = width * 0.8, cy = note ? note.y - 38 : height * 0.14, red = PDFLib.rgb(0.75, 0, 0);
+      last.drawRectangle({ x: cx - mw / 2 - 6, y: cy - 12, width: mw + 12, height: 24, borderColor: red, borderWidth: 1.4 });
+      last.drawImage(mark.img, { x: cx - mw / 2, y: cy - 4 - (mark.h - mark.base) * sm, width: mw, height: mh });
       await saveFile(new Blob([await pdf.save()], { type: 'application/pdf' }), `pp1-แทน-${d.sid}.pdf`);
       toast(`ปพ.1 ชุดที่ ${f.pp1_set} เลขที่ ${f.pp1_no} · วันที่ออก ${when}` + (line || filled ? '' : ' (ไม่พบบรรทัดวันที่ในไฟล์ จึงไม่ได้เปลี่ยนวันที่)'), line || filled ? 'ok' : 'err');
     } catch (e) { toast(fail(e), 'err'); }
