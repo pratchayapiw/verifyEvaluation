@@ -24,7 +24,7 @@
   const P = { rows: null, msg: '', kind: 'สูญหาย', q: '', draft: {}, month: '' };
   const must = r => { if (r.error) throw r.error; return r.data; };
   const fail = e => /pp1_/.test(e.message || '') ? 'ยังไม่ได้ตั้งค่าฐานข้อมูล ปพ.1 ให้รันไฟล์ supabase/pp1.sql ใน Supabase ก่อน' : 'ทำรายการไม่สำเร็จ: ' + (e.message || e);
-  const docsOf = d => [...DOCS[d.kind], ...(d.proxy ? ['หนังสือมอบอำนาจ'] : [])];
+  const docsOf = d => [...DOCS[d.kind], ...(/[^\s\-–—.]/.test(d.proxy || '') ? ['หนังสือมอบอำนาจ'] : [])];
   /* พิมพ์ฉบับแทนได้เมื่อตรวจหลักฐานครบ แล้วนำไปลงนามจริงบนกระดาษ */
   const canPrint = d => d.step >= CHECKED && complete(d);
   const complete = d => docsOf(d).every(x => d.docs.includes(x));
