@@ -3,19 +3,20 @@
 (() => {
   const CSS = `@page{size:A4;margin:9mm 14mm 9mm 17mm}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;background:#e9e7ef;font:16pt/1.15 "THSarabunNew","TH Sarabun New",Sarabun,sans-serif;color:#000}
-.pg{width:210mm;height:296mm;margin:0 auto;padding:9mm 15mm 8mm 18mm;background:#fff;display:flex;flex-direction:column;gap:1.8mm;overflow:hidden}
-.hd{display:grid;grid-template-columns:19mm 1fr 52mm;gap:4mm;align-items:center;border-bottom:.5mm solid #000;padding-bottom:2mm}.hd img{width:19mm;display:block}
+/* แผ่นกระดาษบนจอ = A4 และขอบเท่ากับ @page · เนื้อหา .pg ใช้ขนาดเดียวกันทั้งบนจอและตอนพิมพ์ ตัวอย่างจึงตรงกับเอกสารจริง */
+.sheet{width:210mm;height:297mm;margin:0 auto 12px;padding:9mm 14mm 9mm 17mm;background:#fff}
+.pg{width:179mm;height:263mm;display:flex;flex-direction:column;gap:1mm;line-height:1.1;overflow:hidden}
+.hd{display:grid;grid-template-columns:19mm 1fr 52mm;gap:4mm;align-items:center;border-bottom:.5mm solid #000;padding-bottom:2mm}.hd img{width:17mm;display:block}
 h1{font-size:20pt;line-height:1.05;margin:0}.hd p{margin:.6mm 0 0;font-size:14pt;line-height:1.05}.no{border:.25mm solid #000;padding:1.2mm 2mm;font-size:14pt}
-.f{display:flex;align-items:flex-end;gap:1.5mm;flex:1;min-width:0;white-space:nowrap}.f i{flex:1;font-style:normal;border-bottom:.3mm dotted #000;min-height:5.9mm;line-height:1.1;padding:0 1.5mm;overflow:hidden}
+.f{display:flex;align-items:flex-end;gap:1.5mm;flex:1;min-width:0;white-space:nowrap}.f i{flex:1;font-style:normal;border-bottom:.3mm dotted #000;min-height:5.6mm;line-height:1.1;padding:0 1.5mm;overflow:hidden}
 .r{display:flex;gap:4mm}.t{margin:0;text-indent:14mm}.w2{flex:2}
 h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-left:1.2mm solid #000;line-height:1.15}
 .k{display:inline-block;width:4mm;height:4mm;border:.3mm solid #000;vertical-align:-.5mm;overflow:hidden;margin-right:1.6mm;text-align:center;font:bold 9pt/3.5mm Arial,sans-serif}
-.docs{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 6mm}.sg{text-align:center;line-height:1.25}.sg .f{justify-content:center}.req{width:88mm;margin:2.5mm 0 0 auto}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 6mm}.sg{text-align:center;line-height:1.18}.sg .f{justify-content:center}.req{width:88mm;margin:1mm 0 0 auto}
 .bx{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid #000}.bx>div{padding:1.4mm 2mm 1.6mm;display:flex;flex-direction:column;font-size:14pt}.bx>div+div{border-left:.3mm solid #000}
-.bx b{text-align:center;border-bottom:.25mm solid #000;margin:-1.4mm -2mm 1.2mm;padding:.8mm;background:#ececec}.bx .sg{margin-top:auto;padding-top:8mm;white-space:nowrap}.bx .f i{min-height:5.6mm}
+.bx b{text-align:center;border-bottom:.25mm solid #000;margin:-1.4mm -2mm 1.2mm;padding:.8mm;background:#ececec}.bx .sg{margin-top:auto;padding-top:6mm;white-space:nowrap}.bx .f i{min-height:5.6mm}
 .end{border:.3mm solid #000;padding:1.4mm 2.5mm;font-size:14pt}.nt{font-size:14pt;gap:2mm;white-space:nowrap;align-items:flex-end}.bar{text-align:center;padding:10px}.bar button{font:600 16px sans-serif;padding:10px 18px;border:0;border-radius:8px;background:#3d2f86;color:#fff}
-/* สูงไม่เต็มหน้า เผื่อเบราว์เซอร์ที่ใช้ขอบกระดาษของตัวเอง จะได้ไม่ล้นไปหน้า 2 */
-@media print{html,body{background:#fff;height:auto}.bar{display:none}.pg{margin:0;width:100%;height:263mm;padding:0;gap:1mm;line-height:1.1;break-inside:avoid}.hd img{width:17mm}.req{margin-top:1mm}.sg{line-height:1.18}.f i{min-height:5.6mm}.bx .sg{padding-top:6mm}.end .r{margin-top:1mm!important}}`;
+@media print{html,body{background:#fff}.bar{display:none}.sheet{width:auto;height:auto;margin:0;padding:0}.pg{break-inside:avoid}}`;
   const f = (label, v, tail = '', cls = '') => `<div class="f ${cls}"><span>${label}</span><i>${esc(v || '')}</i>${tail ? `<span>${tail}</span>` : ''}</div>`;
   const k = (on, t) => `<span><span class="k">${on ? '✓' : ''}</span>${t}</span>`;
   const DATE = 'วันที่ ......../......../..........';
@@ -25,9 +26,9 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
   function html(d, n, logo, fonts) {
     const docs = d.docs || [], at = d.at ? new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' }) : '', lv = String(d.level || ''), at2 = d.again ? new Date(d.again.at) : null;
     const box = (title, checks, name, pos) => `<div><b>${title}</b>${checks}<div class="sg">ลงชื่อ ......................................<br>${who(name)}<br>${pos}<br>${DATE}</div></div>`;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>แบบคำร้องขอ ปพ.1${d.no ? ' ' + esc(d.no) : ''}</title><style>${fonts}${CSS}</style></head><body>
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=820"><title>แบบคำร้องขอ ปพ.1${d.no ? ' ' + esc(d.no) : ''}</title><style>${fonts}${CSS}</style></head><body>
 <div class="bar"><button type="button" onclick="print()">พิมพ์ / บันทึกเป็น PDF</button></div>
-<div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย (ผู้จบ ม.3 และ ม.6)</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
+<div class="sheet"><div class="pg"><div class="hd"><img src="${logo}" alt="ตราโรงเรียน"><div><h1>แบบคำร้องขอระเบียนแสดงผลการเรียน (ปพ.1)<br>กรณีชำรุด / สูญหาย (ผู้จบ ม.3 และ ม.6)</h1><p>งานวัดและประเมินผลการศึกษา กลุ่มบริหารวิชาการ<br>โรงเรียนวรราชาทินัดดามาตุวิทยา</p></div>
 <div class="no">${f('เลขที่คำร้อง', d.no)}${f('วันที่', at)}</div></div>
 <div><b>เรื่อง</b>&emsp;ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน กรณี${d.kind ? esc(d.kind) : 'ชำรุด / สูญหาย'}<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</div>
 <h2>1. ข้อมูลเจ้าของเอกสาร</h2>
@@ -44,9 +45,9 @@ h2{font-size:16pt;margin:.6mm 0 0;padding:.4mm 2mm;background:#ececec;border-lef
 <div class="bx" style="flex:1">${box('นายทะเบียน', `${k(0, 'หลักฐานครบ ข้อมูลตรงกับทะเบียน')}${k(0, 'ไม่ครบ/ไม่ตรง ....................')}<span>ปพ.1 เดิม ชุดที่ ....................</span><span>เลขที่ ....................................</span>`, n.registrar, 'นายทะเบียน')}
 ${box('รองผู้อำนวยการ', `${k(0, 'เห็นควรอนุมัติ')}${k(0, 'ไม่เห็นควร เนื่องจาก')}<span>...............................................</span>`, n.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ')}
 ${box('ผู้อำนวยการ', `${k(0, 'อนุมัติ')}${k(0, 'ไม่อนุมัติ เนื่องจาก')}<span>...............................................</span>`, n.director, 'ผู้อำนวยการโรงเรียน')}</div>
-<div class="end"><b>การรับเอกสาร</b>&ensp;ข้าพเจ้าได้รับ ปพ.1 ฉบับออกให้แทนเรียบร้อยแล้ว<div class="r" style="margin-top:2.5mm">${f('ลงชื่อ', '', 'ผู้รับ', 'w2')}<span>${DATE}</span></div></div>
+<div class="end"><b>การรับเอกสาร</b>&ensp;ข้าพเจ้าได้รับ ปพ.1 ฉบับออกให้แทนเรียบร้อยแล้ว<div class="r" style="margin-top:1mm">${f('ลงชื่อ', '', 'ผู้รับ', 'w2')}<span>${DATE}</span></div></div>
 <div class="r nt"><b>หมายเหตุ</b>${d.kind ? `<span>ยื่นคำร้องขอ ปพ.1 แทนฉบับ${esc(d.kind)}</span>` : `${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับชำรุด')}${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับสูญหาย')}<span>(เลือกอย่างใดอย่างหนึ่ง)</span></div><div class="r nt">`}${f('ครั้งที่', d.again?.n)}${f('วันที่', at2 && at2.toLocaleDateString('th-TH', { dateStyle: 'long' }), '', 'w2')}${f('เวลา', at2 && at2.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }), 'น.')}</div>
-</div></body></html>`;
+</div></div></body></html>`;
   }
   const fontCss = () => [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => r instanceof CSSFontFaceRule && /THSarabunNew/.test(r.cssText)).map(r => r.cssText).join('');
   const build = d => html(d, { registrar: signers().registrar?.name, deputy: signers().deputy?.name, director: S.settings.director }, document.querySelector('.brand-logo')?.src || '', fontCss());
