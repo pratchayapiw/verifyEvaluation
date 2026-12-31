@@ -63,8 +63,14 @@
   /* หมายเหตุในแบบคำร้อง: ระบบกรอกครั้งที่ วันที่ และเวลาให้ เจ้าหน้าที่แก้ภายหลังได้ */
   const mine = d => PPLink.noteOf(requests(), d);
   const p2 = n => String(n).padStart(2, '0');
-  const again = d => { const x = mine(d), t = new Date(x.at), id = esc(d.id), f = (k, label, type, v, w) => `<label class="small">${label} <input type="${type}" data-ch="pp1note" data-id="${id}" data-f="${k}" value="${v}" ${type === 'number' ? 'min="1" max="99"' : ''} style="width:${w}"></label>`;
-    return `<fieldset style="border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;margin:8px 0"><legend class="small"><b>หมายเหตุ</b> ยื่นคำร้องขอ ปพ.1 แทนฉบับ${esc(d.kind)} <span class="muted">(${x.edited ? 'แก้ไขเอง' : 'ระบบกรอกให้ แก้ไขได้'})</span></legend><div class="row">${f('n', 'ครั้งที่', 'number', x.n, '5em')}${f('date', 'วันที่', 'date', `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`, '10.5em')}${f('time', 'เวลา', 'time', `${p2(t.getHours())}:${p2(t.getMinutes())}`, '9.5em')}${x.edited ? `<button type="button" class="btn btn-outline sm" data-act="pp1auto" data-id="${id}">ใช้ค่าอัตโนมัติ</button>` : ''}</div></fieldset>`; };
+  /* วันที่และเวลาออกใบ ปพ.1: ใช้ชุดเดียวกันทั้งในหมายเหตุ แบบคำร้อง และวันที่บน ปพ.1 */
+  const again = d => {
+    const x = mine(d), t = new Date(x.at), id = esc(d.id), f = (k, label, type, v, w) => `<label class="small">${label} <input type="${type}" name="${k}" value="${v}" ${type === 'number' ? 'min="1" max="99"' : ''} required style="width:${w}"></label>`;
+    return `<div style="border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;margin:8px 0"><p style="margin:0 0 6px"><b>หมายเหตุ</b> ${esc(PPLink.noteLine(x))}${x.edited ? ' <span class="badge info">แก้ไขเอง</span>' : ''}</p>
+      ${P.edit === d.id ? `<form data-form="pp1when" data-id="${id}"><div class="row">${f('n', 'ครั้งที่', 'number', x.n, '5em')}${f('date', 'วันที่', 'date', WorkDay.iso(t), '10.5em')}${f('time', 'เวลา', 'time', `${p2(t.getHours())}:${p2(t.getMinutes())}`, '9.5em')}</div>
+        <div class="row" style="margin-top:8px"><button type="submit" class="btn btn-primary sm">บันทึก</button>${x.edited ? `<button type="button" class="btn btn-outline sm" data-act="pp1auto" data-id="${id}">ใช้ค่าอัตโนมัติ</button>` : ''}<button type="button" class="btn btn-outline sm" data-act="pp1edit" data-id="">ยกเลิก</button></div></form>`
+      : `<button type="button" class="btn btn-outline sm" data-act="pp1edit" data-id="${id}">✏️ แก้ไขวันที่ เวลา ออกใบ ปพ.1</button>`}</div>`;
+  };
   function view() {
     if (!CLOUD) return '<div class="card"><h2>ปพ.1</h2><p>ใช้ได้เมื่อเชื่อมต่อ Supabase เท่านั้น</p></div>';
     if (P.rows === null) { P.rows = []; P.msg = 'กำลังโหลด…'; load(); }
@@ -80,7 +86,7 @@
         ${miss.length && d.step < DONE ? `<p class="small" style="margin:0 0 6px;color:var(--warn-fg)">หลักฐานยังขาด: ${miss.map(esc).join(', ')}</p>` : ''}
         <div class="row"><label class="small">สถานะ <select data-ch="pp1step" data-id="${id}">${STEPS.map((t, n) => `<option value="${n}" ${n === d.step ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${d.step < DONE ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${id}">${['ตอบรับคำขอ', 'เสนอลงนาม', 'ทำเสร็จแล้ว'][d.step]}</button>` : ''}
         <button type="button" class="btn btn-blue sm" data-act="pp1print" data-id="${id}">พิมพ์แบบคำร้อง (PDF)</button></div>
-        ${canPrint(d) ? `<div class="row" style="margin-top:6px"><label class="small">วันที่ออก ปพ.1 (วันที่พิมพ์ปัจจุบัน แก้ไขได้) <input type="date" data-ch="pp1date" data-id="${id}" value="${esc(issueDate(d))}"><span class="muted">${thDate(issueDate(d))}${edited(d) ? ' · แก้ไขเอง' : ''}</span></label>${edited(d) ? `<button type="button" class="btn btn-outline sm" data-act="pp1today" data-id="${id}">ใช้วันนี้</button>` : ''}<button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${id}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button></div>` : ''}
+        ${canPrint(d) ? `<div class="row" style="margin-top:6px"><button type="button" class="btn btn-green sm" data-act="pp1reissue" data-id="${id}">🖨️ พิมพ์ ปพ.1 แทนฉบับ${esc(d.kind)}</button><span class="small muted">ลงวันที่ ${thDate(WorkDay.iso(issueAt(d)))}</span></div>` : ''}
         <details class="small" style="margin-top:6px"><summary>ประวัติของคำร้องนี้ (${history(d).length})</summary><ul style="margin:4px 0 0">${history(d).map(h => `<li>${thTime(h.at)} · ${esc(h.act)}${h.by ? ' · ' + esc(h.by) : ''}</li>`).join('')}</ul></details></div>`;
     };
     const group = (n, rows, kind) => `<section style="margin-top:14px"><h3 style="margin:0 0 4px"><span class="badge ${kind}">${STEPS[n]}</span> ${rows.length} รายการ</h3>${rows.map(card).join('') || '<p class="muted small" style="margin:4px 0">ไม่มีรายการ</p>'}</section>`;
@@ -94,12 +100,12 @@
       <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button> <button type="button" class="btn btn-blue" data-act="pp1blank">พิมพ์แบบคำร้องเปล่า (PDF)</button></form></div>
     <div class="card" style="margin-top:16px"><div class="between wrap"><h2 style="margin:0">1. คำร้องที่ยังไม่ทำ (${at(0).length})</h2>
       <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
-      <p class="muted small" style="margin:4px 0">เรียงจากเก่าสุดไปล่าสุด</p><p role="status" style="margin:0">${esc(P.msg)}</p>
+      <p class="muted small" style="margin:4px 0">เรียงจากเก่าสุดไปล่าสุด</p>${WorkDay.why(new Date()) ? `<p class="notice warn small" style="margin:6px 0">ขณะนี้${/^นอก/.test(WorkDay.why(new Date())) ? '' : 'เป็น'}${esc(WorkDay.why(new Date()))} ไม่ออก ปพ. วันที่ในเอกสารจะใช้วันทำการถัดไป คือ ${thDate(WorkDay.iso(WorkDay.next(new Date())))}</p>` : ''}<p role="status" style="margin:0">${esc(P.msg)}</p>
       ${at(0).map(card).join('') || `<p class="muted">${q ? 'ไม่พบคำร้องที่ตรงกับคำค้น' : 'ไม่มีคำร้องค้าง'}</p>`}</div>
     <div class="card" style="margin-top:16px"><h2 style="margin:0">2. คำร้องที่อัปเดตสถานะแล้ว (${list.length - at(0).length})</h2>
       ${group(1, at(1), 'info')}${group(2, at(2), 'warn')}
       <details data-keep="pp1done" style="margin-top:14px" ${P.doneOpen || q && done.length ? 'open' : ''}><summary><b><span class="badge ok">${STEPS[DONE]}</span> ${done.length} รายการ (กดเพื่อเปิด)</b></summary>${done.map(card).join('') || '<p class="muted small">ไม่มีรายการ</p>'}</details>
-    </div>${ledgerView()}`;
+    </div>${ledgerView()}${workView()}`;
   }
   const PP6LINK = () => new URL('pp6form.html', location.href.split(/[?#]/)[0]).href;
   ACT.pp6copy = () => copyText(PP6LINK(), 'คัดลอกลิงก์แบบคำร้อง ปพ.6 แล้ว');
@@ -160,10 +166,8 @@
     try { await save(next); Object.keys(d).forEach(k => { if (!(k in next)) delete d[k]; }); Object.assign(d, next); } catch (e) { toast(fail(e), 'err'); }
     render();
   }
-  /* วันที่ออก ปพ.1 ฉบับแทน: ค่าเริ่มต้นคือวันที่พิมพ์ปัจจุบันเสมอ เจ้าหน้าที่แก้เองได้ ค่าที่แก้ใช้เฉพาะวันที่แก้ วันถัดไปกลับเป็นวันปัจจุบัน */
-  const today = () => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const edited = d => d.issueSet === today() && /^\d{4}-\d\d-\d\d$/.test(d.issueDate || '') && d.issueDate !== today();
-  const issueDate = d => edited(d) ? d.issueDate : today();
+  /* วันเวลาออก ปพ.1 ฉบับแทน: เจ้าหน้าที่แก้ไว้ใช้ค่านั้น ไม่ได้แก้ใช้เวลาที่พิมพ์ · ไม่ออกในวันหยุดหรือนอกเวลาทำการ เลื่อนเป็นวันทำการถัดไป */
+  const issueAt = d => WorkDay.next(new Date(d.note?.at || Date.now()));
   const thDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
   /* บรรทัด "วันที่ ... เดือน ... พ.ศ. ..." ใต้ลายมือชื่อผู้อำนวยการ (ครึ่งขวาล่างของหน้าสุดท้าย) */
   const dateLine = ({ items, w, h }) => {
@@ -198,7 +202,7 @@
       await PPLibs();
       const bytes = new Uint8Array(await must(await sb.storage.from('pp1').download(f.path)).arrayBuffer());
       const pdf = await PDFLib.PDFDocument.load(bytes), pages = pdf.getPages();
-      const when = thDate(issueDate(d));
+      const when = thDate(WorkDay.iso(issueAt(d)));
       /* 1) วันที่ออก: ปิดวันที่เดิมด้วยพื้นขาว แล้วพิมพ์วันที่ใหม่ตรงตำแหน่งเดิม */
       const filled = f.scan ? await PPScan.fill(pdf, f.scan, textImage, when, { registrar: signers().registrar?.name, director: S.settings.director }) : false;
       const src = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
@@ -213,11 +217,11 @@
       /* 2) ตราแดง "ออกให้แทนฉบับ..." ในช่องหมายเหตุหน้าสุดท้าย (หน้า 2) ข้อความคู่ฉบับเดิมในช่องยังอยู่ */
       const last = pages[pages.length - 1], { width, height } = last.getSize();
       const note = f.scan ? null : (await PPText.pageItems(src, pages.length)).items.find(i => i.x > width * 0.6 && i.y < height * 0.3 && i.s.startsWith('หมายเห'));
-      const sm = 16 / 96, cx = width * 0.8, cy = note ? note.y - 36 : height * 0.14;
+      const sm = 14 / 96, cx = width * 0.8, cy = note ? note.y - 36 : height * 0.14;
       /* สองบรรทัด กึ่งกลางช่อง ไม่มีกรอบ */
       for (const [n, text] of ['ออกให้แทน', `ฉบับ${d.kind}`].entries()) {
         const t = await textImage(pdf, text, 96, '#c00000', true);
-        last.drawImage(t.img, { x: cx - t.w * sm / 2, y: cy + 5 - n * 20 - (t.h - t.base) * sm, width: t.w * sm, height: t.h * sm });
+        last.drawImage(t.img, { x: cx - t.w * sm / 2, y: cy + 5 - n * 17 - (t.h - t.base) * sm, width: t.w * sm, height: t.h * sm });
       }
       /* ไฟล์สแกนไม่มีข้อความคู่ฉบับ (คำสั่ง สพฐ. 5/2556) เติมท้ายช่องหมายเหตุ */
       if (f.scan) for (const [n, text] of ['เอกสารฉบับนี้เป็นเอกสารคู่ฉบับของเอกสารต้นฉบับ', `ชุดที่ ${f.pp1_set}  เลขที่ ${f.pp1_no}`].entries()) {
@@ -279,17 +283,30 @@
     Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
     render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
   };
-  ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: { n: x.n, at: x.at } }); };
-  CH.pp1note = e => {
-    const d = find(e.dataset.id), box = e.closest('fieldset'), v = k => box.querySelector(`[data-f="${k}"]`).value, n = parseInt(v('n'), 10), at = new Date(`${v('date')}T${v('time') || '00:00'}`);
-    if (!(n >= 1 && n <= 99) || isNaN(at)) { toast('กรอกครั้งที่ วันที่ และเวลาให้ถูกต้อง', 'err'); return render(); }
-    change(d, x => { x.note = { n, at: at.toISOString() }; }, `แก้หมายเหตุ ครั้งที่ ${n} ${thTime(at.toISOString())}`);
+  ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: { n: x.n, at: x.at, line: PPLink.noteLine(x) } }); };
+  ACT.pp1edit = b => { P.edit = b.dataset.id || ''; render(); };
+  FORMS.pp1when = f => {
+    const v = k => f.elements[k].value, n = parseInt(v('n'), 10), at = new Date(`${v('date')}T${v('time')}`);
+    if (!(n >= 1 && n <= 99) || isNaN(at)) return toast('กรอกครั้งที่ วันที่ และเวลาให้ถูกต้อง', 'err');
+    const off = WorkDay.why(at); if (off) return toast(`${thDate(WorkDay.iso(at))} ${off} ไม่ออก ปพ. ให้เลือกวันและเวลาทำการ`, 'err');
+    P.edit = ''; change(find(f.dataset.id), x => { x.note = { n, at: at.toISOString() }; }, `แก้วันเวลาออก ปพ.1 ครั้งที่ ${n} ${thTime(at.toISOString())}`);
   };
-  ACT.pp1auto = b => change(find(b.dataset.id), x => { delete x.note; }, 'หมายเหตุใช้ค่าอัตโนมัติ');
+  ACT.pp1auto = b => { P.edit = ''; change(find(b.dataset.id), x => { delete x.note; }, 'วันเวลาออก ปพ.1 ใช้ค่าอัตโนมัติ'); };
   ACT.pp1reissue = b => reissue(find(b.dataset.id));
-  const setDate = (id, v) => change(find(id), d => { d.issueDate = v; d.issueSet = today(); }, 'กำหนดวันที่ออก ' + thDate(v));
-  CH.pp1date = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.value)) setDate(e.dataset.id, e.value); else render(); };
-  ACT.pp1today = b => setDate(b.dataset.id, today());
+  /* วันหยุดและเวลาทำการ */
+  const workView = () => { const c = WorkDay.conf(), y = new Date().getFullYear(), list = [...WorkDay.year(y)].filter(([d]) => d.startsWith(y + '-')).sort();
+    return `<details class="card" style="margin-top:16px" data-keep="work"><summary><b>📅 วันหยุดและเวลาทำการ (กดเพื่อเปิด)</b></summary><form data-form="pp1work">
+      <p class="muted small">ไม่ออก ปพ.1 ในวันเสาร์ อาทิตย์ วันหยุดราชการ และนอกเวลาทำการ ระบบจะใช้วันทำการถัดไป</p>
+      <div class="row"><label>เวลาเปิด <input type="time" name="open" value="${esc(c.open)}"></label><label>เวลาปิด <input type="time" name="close" value="${esc(c.close)}"></label></div>
+      <p style="margin-top:10px"><label>วันพระใหญ่และวันหยุดพิเศษ (บรรทัดละ 1 วัน เช่น 20/5/2570 วันวิสาขบูชา)<br><textarea name="days" rows="6">${esc(WorkDay.text())}</textarea></label><span class="muted small">วันหยุดที่ตรงวันเดิมทุกปีและวันชดเชย ระบบคำนวณให้ ถ้าวันไหนโรงเรียนทำงาน ให้ใส่ชื่อว่า "ทำงาน"</span></p>
+      <button type="submit" class="btn btn-primary">บันทึก</button></form>
+      <p class="small" style="margin-top:10px"><b>วันหยุดปี ${y + 543} ที่ระบบใช้:</b> ${list.map(([d, n]) => `${new Date(d + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} ${esc(n)}`).join(' · ')}</p></details>`; };
+  FORMS.pp1work = f => {
+    const v = n => f.elements[n].value, x = WorkDay.parse(v('days'));
+    if (x.bad.length) return toast('อ่านวันที่ไม่ได้: ' + x.bad.join(', '), 'err');
+    if (!v('open') || !v('close') || v('open') >= v('close')) return toast('เวลาเปิดต้องมาก่อนเวลาปิด', 'err');
+    S.settings.work = { open: v('open'), close: v('close'), days: x.days }; window.save(); render(); toast('บันทึกวันหยุดและเวลาทำการแล้ว');
+  };
   CH.pp1month = e => { P.month = e.value; P.book = true; render(); };
   ACT.pp1book = () => PPForm.ledger(ledgerTitle(), HEAD, ledgerRows());
   ACT.pp1xlsx = () => {
