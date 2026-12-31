@@ -54,7 +54,7 @@ function archive(k, label) {
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-primary sm" data-act="pp1show" data-k="${esc(key(r))}">ดูหน้า 1–2</button> <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}${k === 'pp1' ? pagesView() : ''}</div>
     <details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
-      <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือรายคน ปพ.1-2568-09502.pdf'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
+      <p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือไฟล์รวมหลายคน/รายคนชื่อใดก็ได้'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
       <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
   }
@@ -145,6 +145,25 @@ function archive(k, label) {
     } catch (e) { toast(fail(e), 'err'); }
   }
 
+  /* ปพ.1: ไฟล์รวมที่มีสารบัญรายคนฝังในช่อง Keywords (WNM-PP1:[...]) ใช้กับหน้าสแกนที่ระบบอ่านตัวอักษรไม่ได้
+   * คืนจำนวนคนที่อยู่ในสารบัญ (0 = ไม่มีสารบัญ) */
+  async function importManifest(file, src, problems, step) {
+    const kw = src.getKeywords() || ''; if (!kw.startsWith('WNM-PP1:')) return 0;
+    const list = JSON.parse(kw.slice(8)), total = src.getPageCount();
+    for (const e of list) {
+      if (!/^\d{4,6}$/.test(e.sid) || !/^25\d\d$/.test(e.year) || !/^ม\.[1-6]\/(\d{1,2}|-)$/.test(e.room) || !/^\d{5}$/.test(e.set) || !/^\d{6,7}$/.test(e.no) || !e.name || !e.pages.length || e.pages.some(p => !(p >= 0 && p < total))) { problems.push(`${file.name} ${e.sid} (ข้อมูลในสารบัญไม่ถูกต้อง ไม่ได้นำเข้า)`); continue; }
+      const known = must(await sb.from('pp6_names').select('name').eq('sid', e.sid))[0];
+      if (known && known.name.replace(/\s+/g, '') !== e.name.replace(/\s+/g, '')) { problems.push(`${e.sid} (ในระบบเป็นชื่อ ${known.name} ไม่ได้นำเข้า)`); continue; }
+      const one = await PDFLib.PDFDocument.create(), path = `${e.year}/${e.sid}.pdf`;
+      (await one.copyPages(src, e.pages)).forEach(p => one.addPage(p));
+      must(await sb.storage.from(k).upload(path, new Blob([await one.save()], { type: 'application/pdf' }), { upsert: true, contentType: 'application/pdf' }));
+      must(await sb.from('pp1_files').upsert({ sid: e.sid, year: e.year, room: e.room, path, pp1_set: e.set, pp1_no: e.no, scan: e.scan ? { blank: true } : null, updated_at: new Date().toISOString() }));
+      if (!known) must(await sb.from('pp6_names').insert({ sid: e.sid, name: e.name }));
+      step();
+    }
+    return list.length;
+  }
+
   async function importPdfs(files) {
     P.busy = true; render();
     let done = 0; const problems = [];
@@ -154,11 +173,14 @@ function archive(k, label) {
         const m = file.name.match(/(25\d\d)-?ม\.?\s*(\d)-ห้อง-?\s*(\d+)/);
         /* ปพ.1 รายคน: ปพ.1-2568-09502.pdf ห้องอ่านจากหัวกระดาษ เช่น 17:6/5 */
         const one1 = k === 'pp1' && !m && file.name.match(/(25\d\d)-(\d{4,6})(?:[ _]*\(?\d{1,2}\)?)?\.pdf$/i);
-        if (!m && !one1) { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
-        let [, year, level, room] = m || [0, one1[1]];
+        if (!m && k !== 'pp1') { problems.push(file.name + ' (ชื่อไฟล์ไม่ตรงรูปแบบ)'); continue; }
         const bytes = new Uint8Array(await file.arrayBuffer());
         const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
         const src = await PDFLib.PDFDocument.load(bytes);
+        if (k === 'pp1') { const n = await importManifest(file, src, problems, () => log(`กำลังนำเข้า ${file.name} · ${++done}`)); if (n) continue; }
+        /* ปี/ห้องจากชื่อไฟล์ ถ้าชื่อไม่บอก (เช่น ไฟล์รวมหลายคน) ใช้ที่อ่านจากหน้าแรกของแต่ละคน */
+        const info = new Map();
+        if (k === 'pp1' && !(await pageItems(doc, 1)).items.length) { problems.push(`${file.name} (เป็นไฟล์สแกน ให้ใช้ช่อง "นำเข้า ปพ.1 แบบสแกน" ด้านล่าง)`); continue; }
         const pages = new Map(), heads = new Map(), lasts = new Map();
         let current;
         for (let p = 1; p <= doc.numPages; p++) {
@@ -168,10 +190,14 @@ function archive(k, label) {
           else {
             /* ปพ.1: หน้าแรกของแต่ละคนมีป้าย "เลขประจำตัว..." ตามด้วยเลข หน้าถัดไปเป็นของคนเดิม */
             const j = items.findIndex((t, n) => t.startsWith('เลขประจ') && /^\d{4,6}$/.test(items[n + 1] || ''));
-            if (j >= 0) { current = items[j + 1]; if (!heads.has(current)) heads.set(current, pp1Head(pg)); }
+            if (j >= 0) { current = items[j + 1]; if (!heads.has(current)) {
+              heads.set(current, pp1Head(pg));
+              const c = items.map(t => t.match(/^\d{1,2}:([1-6])\/(\d{1,2})$/)).find(Boolean);
+              const ys = [...items.join(' ').matchAll(/(25\d\d)\s*ภาค/g)].map(y => +y[1]);
+              info.set(current, { level: c && c[1], room: c && c[2], year: ys.length ? String(Math.max(...ys)) : '' });
+            } }
             sid = current;
           }
-          if (one1 && !level) { const c = items.map(t => t.match(/^\d{1,2}:([1-6])\/(\d{1,2})$/)).find(Boolean); if (c) [, level, room] = c; }
           if (sid) lasts.set(sid, pg);
           if (!sid) { problems.push(`${file.name} หน้า ${p} (ไม่พบเลขประจำตัว)`); continue; }
           pages.set(sid, [...(pages.get(sid) || []), p - 1]);
@@ -182,11 +208,12 @@ function archive(k, label) {
         /* ปพ.1 ต้องมีชุดที่และเลขที่ ไฟล์ที่ไม่มีเลข (ยังไม่ได้ออกเลข) ใช้ไม่ได้ */
         if (k === 'pp1' && pages.size && ![...heads.values()].some(Boolean)) { problems.push(`${file.name} (ไม่มีชุดที่/เลขที่ ปพ.1 ใช้ไม่ได้ ไม่ได้นำเข้า)`); continue; }
         if (one1 && (pages.size !== 1 || !pages.has(one1[2]))) { problems.push(`${file.name} (เลขประจำตัวในไฟล์ไม่ตรงกับชื่อไฟล์ ไม่ได้นำเข้า)`); continue; }
-        if (one1 && !level) { problems.push(`${file.name} (อ่านห้องจากหัวกระดาษไม่ได้ ไม่ได้นำเข้า)`); continue; }
         for (const [sid, idx] of pages) {
           if (k === 'pp1' && idx.length !== usual) { problems.push(`${file.name} เลขประจำตัว ${sid} (จำนวนหน้าผิดปกติ ไม่ได้นำเข้า)`); continue; }
           const head = heads.get(sid);
           if (k === 'pp1' && !head) { problems.push(`${file.name} เลขประจำตัว ${sid} (ไม่มีชุดที่/เลขที่ ปพ.1 ไม่ได้นำเข้า)`); continue; }
+          const at = info.get(sid) || {}, year = m ? m[1] : one1 ? one1[1] : at.year, level = m ? m[2] : at.level, room = m ? m[3] : at.room;
+          if (!year || !level) { problems.push(`${file.name} เลขประจำตัว ${sid} (อ่านปีการศึกษาหรือห้องจากเอกสารไม่ได้ ไม่ได้นำเข้า)`); continue; }
           log(`กำลังนำเข้า ${file.name} · ${done + 1}`);
           const one = await PDFLib.PDFDocument.create();
           (await one.copyPages(src, idx)).forEach(p => one.addPage(p));
@@ -205,7 +232,7 @@ function archive(k, label) {
       }
       log(`นำเข้าแล้ว ${done} คน` + (problems.length ? ' · ตรวจสอบ: ' + problems.join(', ') : ''));
     } catch (e) { log(`นำเข้าได้ ${done} คนแล้วหยุด · ${fail(e)}`); }
-    P.busy = false; render();
+    P.busy = false; render(); toast(P.log, /แล้วหยุด|ตรวจสอบ:/.test(P.log) || !done ? 'err' : 'ok');
   }
 
   async function importNames(file) {
