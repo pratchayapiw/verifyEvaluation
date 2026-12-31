@@ -12,10 +12,10 @@ h1{font-size:20pt;line-height:7.6mm;margin:0}.hd p{margin:.6mm 0 0;font-size:14p
 .r{display:flex;gap:4mm}.r+.r{margin-top:.6mm}.t{margin:0;text-align:center;white-space:nowrap}.w2{flex:2}
 h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.2mm solid #000;line-height:7mm}
 .k{display:inline-block;width:4mm;height:4mm;border:.3mm solid #000;vertical-align:-.5mm;overflow:hidden;margin-right:1.6mm;text-align:center;font:bold 9pt/3.5mm Arial,sans-serif}
-.docs{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}.sg{text-align:center;white-space:nowrap}.sg>div{height:6.5mm;line-height:6.5mm}.req{width:88mm;margin-left:auto}.req>div:first-child{height:8mm;line-height:8mm}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}.sg{text-align:center;white-space:nowrap}.sg>div{height:6.5mm;line-height:6.5mm}.req{width:88mm;margin-left:auto;padding-top:13.4mm}.req>div:first-child{height:8mm;line-height:8mm}
 .bx{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid #000;font-size:14pt}.bx>div+div{border-left:.3mm solid #000}
 .bx b{display:block;text-align:center;border-bottom:.25mm solid #000;line-height:6.6mm;background:#ececec}.ck{height:26mm;padding:1mm 2mm 0;line-height:6.1mm;white-space:nowrap}.ck>div{height:6.1mm}.bx .sg{padding:6mm 0 1.4mm}.bx .sg>div{height:6mm;line-height:6mm}
-.end{border:.3mm solid #000;padding:1.2mm 2.5mm 2.4mm;font-size:14pt}.nt{font-size:14pt;gap:2mm;white-space:nowrap}.bar{text-align:center;padding:10px;font:15px/1.5 sans-serif}.bar button{font:600 16px sans-serif;padding:12px 18px;border:0;border-radius:8px;background:#3d2f86;color:#fff}
+.nt{font-size:14pt;gap:2mm;white-space:nowrap}.bar{text-align:center;padding:10px;font:15px/1.5 sans-serif}.bar button{font:600 16px sans-serif;padding:12px 18px;border:0;border-radius:8px;background:#3d2f86;color:#fff}
 @media print{html,body{background:#fff}.bar{display:none}.sheet{width:auto;height:auto;margin:0;padding:0}.pg{break-inside:avoid}}`;
   const f = (label, v, tail = '', cls = '') => `<div class="f ${cls}"><span>${label}</span><i>${esc(v || '')}</i>${tail ? `<span>${tail}</span>` : ''}</div>`;
   const k = (on, t) => `<span><span class="k">${on ? '✓' : ''}</span>${t}</span>`;
@@ -48,7 +48,6 @@ h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.
 <div class="bx">${box('นายทะเบียน', [k(0, 'หลักฐานครบ ข้อมูลตรงกับทะเบียน'), k(0, 'ไม่ครบ/ไม่ตรง ....................'), 'ปพ.1 เดิม ชุดที่ ....................', 'เลขที่ ....................................'], n.registrar, 'นายทะเบียน')}
 ${box('รองผู้อำนวยการ', [k(0, 'เห็นควรอนุมัติ'), k(0, 'ไม่เห็นควร เนื่องจาก'), LINE, LINE], n.deputy, 'รองผู้อำนวยการกลุ่มบริหารวิชาการ')}
 ${box('ผู้อำนวยการ', [k(0, 'อนุมัติ'), k(0, 'ไม่อนุมัติ เนื่องจาก'), LINE, LINE], n.director, 'ผู้อำนวยการโรงเรียน')}</div></section>
-<div class="end"><b>การรับเอกสาร</b>&ensp;ข้าพเจ้าได้รับ ปพ.1 ฉบับออกให้แทนเรียบร้อยแล้ว<div class="r" style="margin-top:1mm">${f('ลงชื่อ', '', 'ผู้รับ', 'w2')}<span>${DATE}</span></div></div>
 <div><div class="r nt"><b>หมายเหตุ</b>${d.again?.line ? `<span>${esc(d.again.line)}</span></div>` : `${d.kind ? `<span>ยื่นคำร้องขอ ปพ.1 แทนฉบับ${esc(d.kind)}</span>` : `${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับชำรุด')}${k(0, 'ยื่นคำร้องขอ ปพ.1 แทนฉบับสูญหาย')}<span>(เลือกอย่างใดอย่างหนึ่ง)</span></div><div class="r nt">`}${f('ครั้งที่', d.again?.n)}${f('วันที่', at2 && at2.toLocaleDateString('th-TH', { dateStyle: 'long' }), '', 'w2')}${f('เวลา', at2 && at2.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }), 'น.')}</div>`}</div>
 </div></div></body></html>`;
   }
