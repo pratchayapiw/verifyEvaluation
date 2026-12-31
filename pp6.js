@@ -5,7 +5,7 @@
 function archive(k, label) {
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
   const ID = /(?<![\u0E00-\u0E7FA-Za-z\d.])\d{5}(?![\d.])/;
-  const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false, shown: [] };
+  const P = { q: '', room: '', year: '', rows: [], picked: new Set(), msg: '', log: '', busy: false, shown: [], sug: [], info: [] };
   const key = r => r.year + '/' + r.sid;
 
   const load = src => new Promise((ok, no) => {
@@ -42,12 +42,13 @@ function archive(k, label) {
     const rooms = [1, 2, 3, 4, 5, 6].flatMap(l => [1, 2, 3, 4, 5, 6, 7, 8].map(r => `ม.${l}/${r}`));
     return `<div class="card"><h2>🔎 ค้นหาไฟล์ ${label}</h2>
       <form data-form="${k}search"><label for="${k}-q">ชื่อ นามสกุล หรือเลขประจำตัว${k === 'pp1' ? ' หรือเลขที่ ปพ.1' : ''} (หลายคนคั่นด้วยจุลภาคหรือขึ้นบรรทัดใหม่)</label>
-      <textarea id="${k}-q" rows="2" data-in="${k}q">${esc(P.q)}</textarea>
+      <textarea id="${k}-q" rows="2" data-in="${k}q" autocomplete="off"${k === 'pp1' ? ' placeholder="พิมพ์ 2 ตัวอักษรขึ้นไป รายชื่อจะขึ้นให้เลือก"' : ''}>${esc(P.q)}</textarea>${k === 'pp1' ? `<div id="pp1-sug" role="group" aria-label="รายชื่อที่ตรงกัน" aria-live="polite">${sugView()}</div>` : ''}
       <div class="row" style="margin-top:10px">
         <label>ห้อง <select data-ch="${k}room"><option value="">ทุกห้อง</option>${rooms.map(r => `<option ${P.room === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
         <label>ปีการศึกษา <input size="6" inputmode="numeric" data-in="${k}year" value="${esc(P.year)}" placeholder="ทุกปี"></label>
         <button type="submit" class="btn btn-primary">ค้นหา</button></div></form>
       <p role="status">${esc(P.msg)}</p>
+      ${k === 'pp1' ? infoView() : ''}
       ${P.rows.length ? `<div class="row"><button type="button" class="btn btn-blue sm" data-act="${k}all">เลือกทั้งหมด</button>
         <button type="button" class="btn btn-primary sm" data-act="${k}get" ${P.picked.size ? '' : 'disabled'}>ดาวน์โหลดที่เลือก (${P.picked.size})</button></div>
       <div class="tablewrap"><table><thead><tr><th></th><th>เลขประจำตัว</th><th>ชื่อ-สกุล</th><th>ห้อง</th><th>ปีการศึกษา</th>${k === 'pp1' ? '<th>ชุดที่ / เลขที่ ปพ.1</th><th></th>' : ''}</tr></thead><tbody>
@@ -59,6 +60,53 @@ function archive(k, label) {
       <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
   }
   const log = t => { P.log = t; const e = document.getElementById(k + '-log'); if (e) e.textContent = t; };
+
+  /* ปพ.1: รายชื่อขึ้นให้เลือกขณะพิมพ์ (สูงสุด SUG รายการ) จากฐานข้อมูลผู้สำเร็จการศึกษา รายชื่อค้นหา และคลังไฟล์ */
+  const SUG = 5, flat = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const gradYear = iso => /^\d{4}-/.test(iso || '') ? String(+iso.slice(0, 4) + 542) : '';
+  const person = s => ({ sid: s.sid, name: flat(`${s.prefix || ''}${s.fname} ${s.lname}`), level: s.level, year: gradYear(s.gradDate), pp1_set: s.pp1Set, pp1_no: s.pp1No, gpa: s.gpa });
+  const hit = (p, w) => /^\d+$/.test(w) ? String(p.sid).startsWith(w) || String(p.pp1_no || '').startsWith(w) : w.split(' ').every(x => p.name.includes(x));
+  async function people(word, max) {
+    const w = flat(word); if (w.length < 2) return [];
+    const list = (S.students || []).map(person).filter(p => hit(p, w)), num = /^\d+$/.test(w);
+    /* คนที่ไม่อยู่ในฐานข้อมูลผู้สำเร็จการศึกษา เช่น รุ่นเก่าที่นำเข้าจากสแกน */
+    let q = sb.from('pp6_names').select('sid,name');
+    if (num) q = q.ilike('sid', w + '%'); else w.split(' ').forEach(x => { q = q.ilike('name', '%' + x.replace(/[%_\\]/g, '\\$&') + '%'); });
+    const names = must(await q.limit(40)), byNo = num && w.length >= 4 ? must(await sb.from('pp1_files').select('sid').ilike('pp1_no', w + '%').limit(20)) : [];
+    const sids = [...new Set([...list.slice(0, 200).map(p => p.sid), ...names.map(x => x.sid), ...byNo.map(x => x.sid)])];
+    const files = sids.length ? must(await sb.from('pp1_files').select('sid,year,room,path,pp1_set,pp1_no').in('sid', sids)) : [];
+    const nameOf = new Map([...names.map(x => [x.sid, x.name]), ...list.map(p => [p.sid, p.name])]);
+    const lost = files.filter(f => !nameOf.has(f.sid)).map(f => f.sid);
+    if (lost.length) must(await sb.from('pp6_names').select('sid,name').in('sid', lost)).forEach(x => nameOf.set(x.sid, x.name));
+    const out = files.map(f => ({ ...f, name: list.find(p => p.sid === f.sid && f.room.startsWith(p.level))?.name || nameOf.get(f.sid) || f.sid, level: f.room.split('/')[0], file: true }));
+    list.filter(p => !files.some(f => f.sid === p.sid && f.room.startsWith(p.level))).forEach(p => out.push(p));
+    const rank = p => (p.file ? 0 : 4) + (num || p.name.replace(/^(นางสาว|นาย|นาง|เด็กหญิง|เด็กชาย)/, '').startsWith(w.split(' ')[0]) ? 0 : 2) + (p.level === 'ม.6' ? 0 : 1);
+    return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'th')).slice(0, max);
+  }
+  const lastWord = () => P.q.split(/[,\n]/).pop();
+  const label1 = p => `<b>${esc(p.name)}</b><br><span class="small">${esc(p.sid)} · ${esc(p.room || p.level)} · ปี ${esc(p.year || '-')} · ${p.file ? '✅ มีไฟล์ ปพ.1' : '⚠️ ยังไม่มีไฟล์ ปพ.1'}</span>`;
+  const sugView = () => P.sug.map((p, i) => `<button type="button" data-act="pp1pick" data-i="${i}" style="display:block;width:100%;text-align:left;padding:10px 14px;border:1px solid var(--line);border-top:${i ? 0 : '1px solid var(--line)'};background:var(--surface);color:inherit;font:inherit;cursor:pointer">${label1(p)}</button>`).join('');
+  const drawSug = () => { const e = document.getElementById('pp1-sug'); if (e) e.innerHTML = sugView(); };
+  let timer, turn = 0;
+  const suggest = () => {
+    clearTimeout(timer); const me = ++turn, w = lastWord();
+    if (flat(w).length < 2) { P.sug = []; return drawSug(); }
+    timer = setTimeout(async () => {
+      try { const r = await people(w, SUG); if (me === turn) { P.sug = r; drawSug(); } } catch (e) { if (me === turn) { P.sug = []; drawSug(); P.msg = fail(e); } }
+    }, 250);
+  };
+  const stopSug = () => { clearTimeout(timer); turn++; P.sug = []; };
+  /* พบตัวบุคคลแต่ยังไม่มีไฟล์: แสดงข้อมูลจากฐานข้อมูลผู้สำเร็จการศึกษาแทน */
+  const infoView = () => P.info.map(p => `<div style="border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:8px 0">${label1(p)}
+      <p class="small" style="margin:6px 0">ชุดที่ ${esc(p.pp1_set || '-')} เลขที่ ${esc(p.pp1_no || '-')} · เกรดเฉลี่ย ${esc(p.gpa || '-')}</p>
+      <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(p.sid)}" data-name="${esc(p.name)}" data-level="${esc(p.level)}" data-year="${esc(p.year)}">รับคำร้อง</button></div>`).join('');
+  async function pick(p) {
+    stopSug(); [...P.shown].forEach(hide); P.picked.clear();
+    P.q = p.name; P.room = ''; P.year = ''; P.info = p.file ? [] : [p]; P.rows = p.file ? [p] : [];
+    P.msg = p.file ? 'พบ 1 รายการ' : 'พบข้อมูลในฐานข้อมูล แต่ยังไม่ได้นำเข้าไฟล์ ปพ.1 จึงยังไม่มีภาพหน้า 1–2';
+    if (p.file) P.picked.add(key(p));
+    render(); if (p.file) await show(p);
+  }
 
   /* ปพ.1: แสดงภาพหน้า 1 และหน้า 2 ใต้ผลค้นหา (แสดงเองเมื่อพบไม่เกิน AUTO คน นอกนั้นกดปุ่ม "ดู") */
   const AUTO = 3;
@@ -88,7 +136,7 @@ function archive(k, label) {
   }
 
   async function search() {
-    [...P.shown].forEach(hide);
+    [...P.shown].forEach(hide); if (k === 'pp1') stopSug(); P.info = [];
     const words = P.q.split(/[,\n]+/).map(w => w.trim()).filter(Boolean);
     const year = P.year.trim();
     if (!words.length && !P.room) { P.msg = 'พิมพ์ชื่อหรือเลขประจำตัว หรือเลือกห้อง'; P.rows = []; return render(); }
@@ -126,6 +174,12 @@ function archive(k, label) {
       P.rows = rows;
       if (words.length) rows.forEach(r => P.picked.add(key(r)));
       P.msg = `พบ ${rows.length} รายการ` + (rows.length === 500 ? ' (แสดงสูงสุด 500)' : '') + (missing.length ? ' · ไม่พบ: ' + missing.join(', ') : '') + (!rows.length && named ? ` · มีชื่อในระบบแล้ว แต่ยังไม่ได้นำเข้าไฟล์ ${label}` : '');
+      if (k === 'pp1' && !rows.length && words.length) {
+        for (const w of words.slice(0, SUG)) P.info.push(...await people(w, SUG));
+        P.info = P.info.filter(p => (!year || p.year === year) && (!P.room || P.room.startsWith(p.level)) || p.file).slice(0, SUG);
+        if (P.info.some(p => p.file)) P.msg = 'ไม่พบไฟล์ในห้อง/ปีที่เลือก แต่พบในห้องหรือปีอื่น ลองเลือก "ทุกห้อง" และเว้นปีว่าง';
+        else if (P.info.length) P.msg = `พบ ${P.info.length} คนในฐานข้อมูล แต่ยังไม่ได้นำเข้าไฟล์ ปพ.1 จึงยังไม่มีภาพหน้า 1–2`;
+      }
     } catch (e) { P.msg = fail(e); }
     render();
     if (k === 'pp1' && P.rows.length <= AUTO) for (const r of [...P.rows]) await show(r);
@@ -262,7 +316,7 @@ function archive(k, label) {
     P.busy = false; render();
   }
 
-  IN[k + 'q'] = e => { P.q = e.value; };
+  IN[k + 'q'] = e => { P.q = e.value; if (k === 'pp1') suggest(); };
   IN[k + 'year'] = e => { P.year = e.value; };
   CH[k + 'room'] = e => { P.room = e.value; };
   CH[k + 'pick'] = e => { e.checked ? P.picked.add(e.dataset.k) : P.picked.delete(e.dataset.k); render(); };
@@ -272,6 +326,7 @@ function archive(k, label) {
   ACT[k + 'all'] = () => { P.rows.forEach(r => P.picked.add(key(r))); render(); };
   ACT[k + 'get'] = download;
   if (k === 'pp1') {
+    ACT.pp1pick = b => { const p = P.sug[+b.dataset.i]; if (p) pick(p); };
     ACT.pp1show = b => { const r = P.rows.find(x => key(x) === b.dataset.k); if (r) show(r); };
     ACT.pp1hide = b => { const x = P.shown.find(y => key(y.r) === b.dataset.k); if (x) { hide(x); render(); } };
   }
