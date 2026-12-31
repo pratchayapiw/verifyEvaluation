@@ -25,8 +25,9 @@ h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.
   const REQ = [['สำเนาบัตรประจำตัวประชาชน', 'สำเนาบัตรประชาชน'], ['รูปถ่าย 3 × 4 ซม. (ปพ. รุ่นเก่า 2 นิ้ว)', 'รูปถ่าย'], ['ใบแจ้งความ (กรณีสูญหาย)', 'ใบแจ้งความ'], ['ปพ.1 ฉบับเดิม (กรณีชำรุด)', 'ปพ.1 ฉบับที่ชำรุด'], ['หนังสือมอบอำนาจและสำเนาบัตรผู้ยื่นแทน', 'หนังสือมอบอำนาจ'], ['หลักฐานเปลี่ยนชื่อ–สกุล (ถ้ามี)', '']];
   /* d = คำร้อง ({} = แบบเปล่า), n = ชื่อผู้ลงนาม */
   function html(d, n, logo, fonts) {
-    /* ช่องที่กรอกแค่ขีด (-) ถือว่าเว้นว่าง */
+    /* คำร้องที่บันทึกแล้ว: ช่องที่ไม่ได้กรอก ระบบใส่ "-" ให้ · แบบเปล่าเว้นว่างไว้เขียน */
     d = { ...d }; ['proxy', 'phone', 'sid', 'gradYear'].forEach(x => { if (/^[\s\-–—.]*$/.test(d[x] || '')) d[x] = ''; });
+    const dash = v => v || (d.no ? '-' : '');
     const docs = d.docs || [], at = d.at ? new Date(d.at).toLocaleDateString('th-TH', { dateStyle: 'long' }) : '', lv = String(d.level || ''), at2 = d.again ? new Date(d.again.at) : null;
     const box = (title, checks, name, pos) => `<div><b>${title}</b><div class="ck">${checks.map(c => `<div>${c}</div>`).join('')}</div><div class="sg"><div>ลงชื่อ ......................................</div><div>${who(name)}</div><div>${pos}</div><div>${DATE}</div></div></div>`;
     return `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=820"><title>แบบคำร้องขอ ปพ.1${d.no ? ' ' + esc(d.no) : ''}</title><style>${fonts}${CSS}</style></head><body>
@@ -36,9 +37,9 @@ h2{font-size:16pt;margin:0 0 1mm;padding:0 2mm;background:#ececec;border-left:1.
 <div><b>เรื่อง</b>&emsp;ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน กรณี${d.kind ? esc(d.kind) : 'ชำรุด / สูญหาย'}<br><b>เรียน</b>&emsp;ผู้อำนวยการโรงเรียนวรราชาทินัดดามาตุวิทยา</div>
 <section><h2>1. ข้อมูลเจ้าของเอกสาร</h2>
 <div class="r">${f('ชื่อ–สกุล (นาย/นาง/นางสาว)', d.name)}</div>
-<div class="r">${f('เลขประจำตัวนักเรียน', d.sid)}${f('เลขประจำตัวประชาชน', '', '', 'w2')}</div>
-<div class="r"><div>สำเร็จการศึกษาระดับ&ensp;${k(/3/.test(lv), 'ม.3')}&ensp;${k(/6/.test(lv), 'ม.6')}</div>${f('ปีการศึกษา', d.gradYear)}${f('โทรศัพท์', d.phone)}</div>
-<div class="r">${f('ผู้ยื่นแทน (ถ้ามี) ชื่อ–สกุล', d.proxy, '', 'w2')}${f('เกี่ยวข้องเป็น', '')}</div>
+<div class="r">${f('เลขประจำตัวนักเรียน', dash(d.sid))}${f('เลขประจำตัวประชาชน', '', '', 'w2')}</div>
+<div class="r"><div>สำเร็จการศึกษาระดับ&ensp;${k(/3/.test(lv), 'ม.3')}&ensp;${k(/6/.test(lv), 'ม.6')}</div>${f('ปีการศึกษา', dash(d.gradYear))}${f('โทรศัพท์', dash(d.phone))}</div>
+<div class="r">${f('ผู้ยื่นแทน (ถ้ามี) ชื่อ–สกุล', dash(d.proxy), '', 'w2')}${f('เกี่ยวข้องเป็น', d.proxy ? '' : dash(''))}</div>
 </section><section><h2>2. ความประสงค์</h2>
 <div class="r"><div>ขอระเบียนแสดงผลการเรียน (ปพ.1) ฉบับออกให้แทน เนื่องจากฉบับเดิม&ensp;${k(d.kind === 'ชำรุด', 'ชำรุด')}&ensp;${k(d.kind === 'สูญหาย', 'สูญหาย')}</div></div>
 </section><section><h2>3. หลักฐานประกอบคำร้อง</h2><div class="docs">${REQ.map(([t, key]) => k(key && docs.includes(key), t)).join('')}</div></section>

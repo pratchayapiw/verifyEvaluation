@@ -81,7 +81,7 @@
     const card = d => {
       const id = esc(d.id), miss = docsOf(d).filter(x => !d.docs.includes(x));
       return `<div class="pp1req" style="border-top:1px solid var(--line);padding:12px 0">
-        <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${d.phone ? ' · โทร ' + esc(d.phone) : ''}${PPLink.checkHTML(d)}${again(d)}
+        <b>ลำดับที่ ${no.get(d.id)} · ${esc(d.name)}</b> · ยื่น ${thTime(d.at)}<br>${esc(d.no)} · ${esc(d.kind)} · ${esc(d.level)}${' · โทร ' + esc(d.phone || '-')}${PPLink.checkHTML(d)}${again(d)}
         <div class="row" style="margin:6px 0">${docsOf(d).map(x => `<label><input type="checkbox" data-ch="pp1doc" data-id="${id}" data-doc="${esc(x)}" ${d.docs.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
         ${miss.length && d.step < DONE ? `<p class="small" style="margin:0 0 6px;color:var(--warn-fg)">หลักฐานยังขาด: ${miss.map(esc).join(', ')}</p>` : ''}
         <div class="row"><label class="small">สถานะ <select data-ch="pp1step" data-id="${id}">${STEPS.map((t, n) => `<option value="${n}" ${n === d.step ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${d.step < DONE ? `<button type="button" class="btn btn-primary sm" data-act="pp1next" data-id="${id}">${['ตอบรับคำขอ', 'เสนอลงนาม', 'ทำเสร็จแล้ว'][d.step]}</button>` : ''}
@@ -94,9 +94,9 @@
       <form data-form="pp1new"><div class="grid g3">
         <div><label for="pp1-kind">กรณี</label><select id="pp1-kind" data-ch="pp1kind">${Object.keys(DOCS).map(k => `<option ${P.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
         ${field('name', 'ชื่อ-สกุลเจ้าของเอกสาร', 'required')}${field('sid', 'เลขประจำตัว (ถ้าทราบ)', 'inputmode="numeric"')}
-        <div><label for="pp1-level">ระดับที่จบ</label><select id="pp1-level" data-in="pp1f" data-f="level" required><option value="">เลือก</option>${['ม.3', 'ม.6'].map(l => `<option ${P.draft.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${field('gradYear', 'ปีการศึกษาที่จบ', 'inputmode="numeric"')}${field('phone', 'โทรศัพท์ติดต่อ', 'required')}
+        <div><label for="pp1-level">ระดับที่จบ</label><select id="pp1-level" data-in="pp1f" data-f="level" required><option value="">เลือก</option>${['ม.3', 'ม.6'].map(l => `<option ${P.draft.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${field('gradYear', 'ปีการศึกษาที่จบ', 'inputmode="numeric"')}${field('phone', 'โทรศัพท์ติดต่อ (ถ้ามี)')}
         ${field('proxy', 'ผู้ยื่นแทน (ถ้ามี)')}
-      </div><p class="muted small">หลักฐานที่ต้องใช้ตรวจและติ๊กในรายการด้านล่าง</p>
+      </div><p class="muted small">ช่องที่ไม่มีข้อมูลให้เว้นว่าง ระบบใส่ "-" ให้ในเอกสาร · หลักฐานที่ต้องใช้ตรวจและติ๊กในรายการด้านล่าง</p>
       <button type="submit" class="btn btn-primary">บันทึกรับคำร้อง</button> <button type="button" class="btn btn-blue" data-act="pp1blank">พิมพ์แบบคำร้องเปล่า (PDF)</button></form></div>
     <div class="card" style="margin-top:16px"><div class="between wrap"><h2 style="margin:0">1. คำร้องที่ยังไม่ทำ (${at(0).length})</h2>
       <label>ค้นหาคำร้อง <input data-ch="pp1q" value="${esc(P.q)}" placeholder="ชื่อ / เลขประจำตัว / เลขคำร้อง"></label></div>
@@ -281,7 +281,7 @@
   ACT.pp1use = b => {
     const x = b.dataset;
     Object.assign(P.draft, { name: x.name, sid: x.sid, level: x.level, gradYear: x.year });
-    render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์');
+    render(); document.getElementById('pp1-kind')?.scrollIntoView({ block: 'center' }); toast('เติมข้อมูลลงแบบรับคำร้องแล้ว เลือกกรณีและกรอกโทรศัพท์ (ถ้ามี)');
   };
   ACT.pp1print = b => { const d = find(b.dataset.id), x = mine(d); PPForm.print({ ...d, again: { n: x.n, at: x.at, line: PPLink.noteLine(x) } }); };
   ACT.pp1edit = b => { P.edit = b.dataset.id || ''; render(); };
@@ -316,8 +316,8 @@
   };
   FORMS.pp1new = async () => {
     const t = Object.fromEntries(Object.entries(P.draft).map(([k, v]) => [k, String(v).trim()]));
-    if (!t.name || !t.level || !t.phone) return toast('กรอกชื่อ ระดับ และโทรศัพท์', 'err');
-    if (/^[-–—.]+$/.test(t.proxy || '')) t.proxy = '';
+    if (!t.name || !t.level) return toast('กรอกชื่อและระดับที่จบ', 'err');
+    ['sid', 'gradYear', 'phone', 'proxy'].forEach(x => { if (/^[-–—.\s]*$/.test(t[x] || '')) t[x] = ''; });
     const now = new Date(), id = crypto.randomUUID();
     const d = { ...t, id, kind: P.kind, step: 0, flow: FLOW, docs: [], log: [stamp('รับคำร้อง')], at: now.toISOString(), no: `ปพ1-${now.getFullYear() + 543}-${id.slice(0, 6).toUpperCase()}` };
     try { await save(d); P.rows.unshift(d); await PPLink.loadFiles(requests()).catch(() => {}); P.draft = {}; toast('บันทึกคำร้อง ' + d.no); } catch (e) { toast(fail(e), 'err'); }
