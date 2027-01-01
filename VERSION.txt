@@ -1,5 +1,5 @@
-Ver.75
-ปรับปรุงเมื่อ 01/01/2570 03:35 น. (เวลาประเทศไทย)
+Ver.76
+ปรับปรุงเมื่อ 01/01/2570 17:20 น. (เวลาประเทศไทย)
 
 ไฟล์ที่ต้องอัปโหลดขึ้น GitHub ทุกครั้ง: index.html, app.js, pp1scan.js, pp1form.js, workday.js, pp1link.js, pp1.js, pp6form.html, pp6print.js, pp6roster.js, logo.png, pp6read.js, pp6.js, portal.js, style.css, VERSION.txt, CHANGELOG.md
 ห้ามอัปโหลดทับ config.js (ไม่มีในชุดนี้ ใช้ไฟล์เดิมบน GitHub)

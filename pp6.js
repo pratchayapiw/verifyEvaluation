@@ -83,7 +83,8 @@ function archive(k, label) {
       ${P.rows.map(r => `<tr><td><input type="checkbox" aria-label="เลือก ${esc(r.sid)}" data-ch="${k}pick" data-k="${esc(key(r))}" ${P.picked.has(key(r)) ? 'checked' : ''} ${r.gone ? 'disabled' : ''}></td><td>${esc(r.sid)}</td><td>${esc(r.name || '—')}${r.gone ? `<br><span class="badge warn">${esc(r.gone)}</span><br><span class="small">พิมพ์และดาวน์โหลดไม่ได้</span>` : ''}</td><td>${esc(r.room)}</td><td>${esc(r.year)}</td>${k === 'pp6' ? `<td>${esc(r.term || '-')}</td>` : ''}${k === 'pp1' ? `<td>${esc(r.pp1_set || '-')} / ${esc(r.pp1_no || '-')}</td><td><button type="button" class="btn btn-primary sm" data-act="pp1show" data-k="${esc(key(r))}">ดูหน้า 1–2</button> <button type="button" class="btn btn-blue sm" data-act="pp1use" data-sid="${esc(r.sid)}" data-name="${esc(r.name || '')}" data-level="${esc(r.room.split('/')[0])}" data-year="${esc(r.year)}">รับคำร้อง</button></td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : ''}${k === 'pp1' ? pagesView() : ''}</div>`;
     const imports = () => `<details class="card" style="margin-top:16px" ${P.busy || P.log ? 'open' : ''}><summary><b>📂 นำเข้าไฟล์และรายชื่อ (กดเพื่อเปิด)</b></summary>
-      ${k === 'pp6' ? `<p><label>1. ไฟล์ ปพ.6 (ไฟล์ ZIP ที่ดาวน์โหลดทั้งโฟลเดอร์จาก Google Drive หรือ PDF หลายไฟล์)<br><input type="file" accept=".pdf,.zip" multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label><span class="muted small">ระบบอ่านชื่อ เลขประจำตัว ชั้น/ห้อง ปีการศึกษา และภาคเรียนจากในเอกสารเอง ไม่ต้องเปลี่ยนชื่อไฟล์ และใช้เป็นรายชื่อนักเรียนของแบบคำร้องออนไลน์ด้วย</span></p>
+      ${k === 'pp6' ? `<form data-form="pp6drive"><p><label>นำเข้าจากลิงก์โฟลเดอร์ Google Drive (หลายลิงก์ได้ บรรทัดละ 1 ลิงก์)<br><textarea name="links" rows="3" style="width:100%" placeholder="https://drive.google.com/drive/folders/…" ${P.busy ? 'disabled' : ''}>${esc(P.links || '')}</textarea></label><span class="muted small">โฟลเดอร์ต้องแชร์เป็น "ทุกคนที่มีลิงก์" เปิดหน้านี้ค้างไว้จนขึ้นว่านำเข้าแล้ว</span></p><p><button type="submit" class="btn btn-primary" ${P.busy ? 'disabled' : ''}>นำเข้าจากลิงก์</button></p></form>` : ''}
+      ${k === 'pp6' ? `<p><label>หรือเลือกไฟล์จากเครื่อง: ไฟล์ ปพ.6 (ไฟล์ ZIP ที่ดาวน์โหลดทั้งโฟลเดอร์จาก Google Drive หรือ PDF หลายไฟล์)<br><input type="file" accept=".pdf,.zip" multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label><span class="muted small">ระบบอ่านชื่อ เลขประจำตัว ชั้น/ห้อง ปีการศึกษา และภาคเรียนจากในเอกสารเอง ไม่ต้องเปลี่ยนชื่อไฟล์ และใช้เป็นรายชื่อนักเรียนของแบบคำร้องออนไลน์ด้วย</span></p>
       <p><label>หรือเลือกทั้งโฟลเดอร์ (คอมพิวเตอร์)<br><input type="file" webkitdirectory multiple data-ch="pp6files" ${P.busy ? 'disabled' : ''}></label></p>` : `<p><label>1. ไฟล์ ${label} รายห้อง (PDF หลายไฟล์ได้ ชื่อไฟล์แบบ ${k === 'pp6' ? 'ปพ.6-ปลายภาค-2568-ม.1-ห้อง-1.pdf' : 'ปพ.1-2568-ม.6-ห้อง-1.pdf หรือไฟล์รวมหลายคน/รายคนชื่อใดก็ได้'}${k === 'pp1' ? ' · ต้องเป็นฉบับที่มีชุดที่และเลขที่ ปพ.1' : ''})<br><input type="file" accept=".pdf" multiple data-ch="${k}files" ${P.busy ? 'disabled' : ''}></label></p>`}
       <p><label>2. รายชื่อสำหรับค้นด้วยชื่อ (Excel/CSV มีคอลัมน์ เลขประจำตัว และ ชื่อ-สกุล)<br><input type="file" accept=".xlsx,.xls,.csv" data-ch="${k}names" ${P.busy ? 'disabled' : ''}></label></p>
       <p id="${k}-log" role="status">${esc(P.log)}</p></details>`;
@@ -333,6 +334,36 @@ function archive(k, label) {
     } catch (e) { log(`บันทึกได้ ${saved} คนแล้วหยุด · ${fail(e)}`); }
     P.busy = false; window.PP6Roster?.refresh(); render(); toast(P.log, /แล้วหยุด/.test(P.log) || !saved ? 'err' : 'ok');
   }
+
+  /* ปพ.6: นำเข้าจากโฟลเดอร์ Google Drive ที่แชร์ด้วยลิงก์ ผ่าน Edge Function drive-import (เฉพาะเจ้าหน้าที่) */
+  async function drive(body) {
+    for (let n = 0; ; n++) {
+      const { data, error } = await sb.functions.invoke('drive-import', { body });
+      if (!error) return data;
+      const why = await error.context?.json?.().then(j => j.error).catch(() => '');
+      if (n >= 2 || /เฉพาะเจ้าหน้าที่|ไม่ใช่ไฟล์|ลิงก์ไม่ถูกต้อง/.test(why || '')) throw new Error(why || error.message);
+      await new Promise(ok => setTimeout(ok, 1500 * (n + 1)));
+    }
+  }
+  async function importDrive(text) {
+    const ids = [...new Set([...text.matchAll(/folders\/([\w-]{15,80})/g)].map(m => m[1]))];
+    if (!ids.length) return toast('ไม่พบลิงก์โฟลเดอร์ Google Drive', 'err');
+    P.busy = true; P.links = text; render(); const list = [], seen = new Set(), todo = [...ids], empty = [];
+    try {
+      while (todo.length) {
+        const id = todo.shift(); if (seen.has(id)) continue; seen.add(id);
+        log(`กำลังอ่านรายชื่อไฟล์จาก Google Drive · พบ ${list.length} ไฟล์`);
+        const r = await drive({ folder: id }); if (!r.items.length) empty.push(r.title || id);
+        r.items.forEach(x => x.folder ? todo.push(x.id) : /\.pdf$/i.test(x.name) && !seen.has(x.id) && (seen.add(x.id), list.push(x)));
+      }
+      if (!list.length) throw new Error('ไม่พบไฟล์ PDF ในโฟลเดอร์ ตรวจว่าแชร์เป็น "ทุกคนที่มีลิงก์"');
+    } catch (e) { P.busy = false; log('นำเข้าจากลิงก์ไม่สำเร็จ: ' + (e.message || e)); render(); return toast(P.log, 'err'); }
+    /* ดาวน์โหลดล่วงหน้าครั้งละ 5 ไฟล์ */
+    const got = new Map(), ask = i => { if (list[i] && !got.has(i)) { const p = drive({ file: list[i].id }).then(b => b.arrayBuffer()); p.catch(() => {}); got.set(i, p); } return got.get(i); };
+    await importPp6(list.map((x, i) => ({ name: x.name, arrayBuffer: async () => { for (let j = i; j < i + 5; j++) ask(j); try { return await ask(i); } finally { got.delete(i - 1); } } })));
+    if (empty.length) { log(`${P.log} · โฟลเดอร์ว่าง: ${empty.join(', ')}`); render(); }
+  }
+  if (k === 'pp6') FORMS.pp6drive = f => importDrive(f.elements.links.value);
 
   async function importPdfs(files) {
     if (k === 'pp6') return importPp6(files);
